@@ -1,0 +1,64 @@
+# EndoNav
+
+**AI-assisted laparoscopic endometriosis mapping — a research/hackathon prototype.**
+
+> ⚠️ **Not a medical device.** EndoNav is an experimental student research prototype. It is not clinically validated, does not diagnose disease, and is not a substitute for clinician judgment. See [Medical & Ethical Framing](#medical--ethical-framing) below.
+
+## What this is
+
+EndoNav analyzes laparoscopic images/video and highlights *candidate* suspicious regions for clinician review, and (as a differentiator beyond single-image classification) aggregates those detections across a procedure into a visual, explainable summary. It's built on the public [GLENDA](https://ftp.itec.aau.at/datasets/GLENDA/) dataset (CC BY-NC 4.0).
+
+Detecting endometriosis-like regions in laparoscopic images is an active, non-novel research area (classification, Grad-CAM explainability, U-Net segmentation, YOLO detection all exist in prior work — see [docs/RESEARCH.md](docs/RESEARCH.md)). Our contribution is the **workflow**, not a claim of a novel detector. See [docs/RESEARCH.md](docs/RESEARCH.md) for the honest literature comparison before repeating any positioning claim in a pitch.
+
+## Project status
+
+This repo was scaffolded before the ML pipeline exists. Track real progress in [docs/PLAN.md](docs/PLAN.md) and [docs/TASKS.md](docs/TASKS.md) — do not trust this README for current state; trust the code and the PR history.
+
+## Repository layout
+
+```
+endonav/
+├── data/            # raw/processed/samples — NEVER committed except tiny licensed samples (see data/README.md)
+├── models/          # trained checkpoints — gitignored, documented in docs/DATASET.md + training/config.yaml
+├── training/         # train.py, evaluate.py, config.yaml
+├── inference/         # predict.py (single image), video.py, tracking.py
+├── backend/         # FastAPI service exposing inference to the frontend
+├── frontend/         # React/Next.js demo UI
+├── scripts/         # setup / dataset download / dev helpers
+├── notebooks/        # exploratory analysis only — nothing here is production code
+└── docs/            # PLAN, TASKS, DATASET, RESEARCH, ARCHITECTURE
+```
+
+## Getting started
+
+### Backend
+```bash
+cd backend
+python3.11 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload
+```
+
+### Frontend
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+See [scripts/setup_env.sh](scripts/setup_env.sh) for a one-shot local setup, and [docs/DATASET.md](docs/DATASET.md) for how to obtain GLENDA (licensed, not included in this repo).
+
+## Medical & Ethical Framing
+
+- Outputs are **candidate regions for clinician review**, never a diagnosis.
+- We do not claim clinical validation, guaranteed sensitivity/specificity, or disease staging.
+- All UI surfaces carry an explicit "AI-assisted, not a diagnosis" disclaimer.
+- See [docs/PLAN.md](docs/PLAN.md) §"Medical framing rules" for the full language policy.
+
+## Contributing & branch rules
+
+`main` is protected — see [CONTRIBUTING.md](CONTRIBUTING.md). Every change goes through a pull request with a passing CI run and an approval from the repo owner before merge.
+
+## License
+
+Code: MIT (see [LICENSE](LICENSE)). The GLENDA dataset itself is **CC BY-NC 4.0** — non-commercial use only; do not redistribute raw dataset files in this repo.

@@ -1,0 +1,56 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+.venv/
+venv/
+env/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+*.ipynb_checkpoints/
+
+# --- Node / frontend ---
+node_modules/
+.next/
+out/
+dist/
+build/
+.turbo/
+*.tsbuildinfo
+.eslintcache
+
+# --- Env / secrets ---
+.env
+.env.*
+!.env.example
+
+# --- ML artifacts (never commit large binaries) ---
+models/*.pt
+models/*.pth
+models/*.onnx
+models/*.ckpt
+*.weights
+runs/
+wandb/
+mlruns/
+
+# --- Data (licensed, large, never committed) ---
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+!data/samples/**
+data/samples/*.mp4
+data/samples/*.avi
+
+# --- OS / editor ---
+.DS_Store
+.idea/
+.vscode/
+*.log
+
+# --- Misc ---
+*.zip
+*.tar.gz
