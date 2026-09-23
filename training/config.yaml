@@ -1,0 +1,37 @@
+# Training configuration — single source of truth for hyperparameters and paths.
+# No magic numbers in train.py/evaluate.py; everything tunable lives here (see docs/ARCHITECTURE.md).
+
+dataset:
+  raw_dir: data/raw/glenda
+  processed_dir: data/processed/glenda
+  # Fill in once docs/DATASET.md's open questions are resolved on Day 1.
+  annotated_subset: GLENDA_MULTICOLOR
+  split:
+    method: sequence_level # never frame_level — see docs/DATASET.md leakage note
+    train: 0.7
+    val: 0.15
+    test: 0.15
+    seed: 42
+
+task:
+  # binary lesion/no-lesion first (see docs/PLAN.md MVP decision).
+  # Set to "multiclass" only as a stretch goal once binary is solid.
+  type: binary
+  classes: [no_lesion, suspicious_region]
+
+model:
+  # Fill in the actual architecture used once Day 1 lands (docs/ARCHITECTURE.md
+  # "Model choice rationale" must be updated to match this file, not the other way around).
+  name: TBD
+  pretrained: true
+  device: mps # Apple Silicon; falls back to cpu automatically if mps is unavailable
+
+training:
+  epochs: 30
+  batch_size: 16
+  lr: 0.0003
+  image_size: 640
+
+output:
+  checkpoint_dir: models/
+  log_dir: training/logs/

@@ -1,0 +1,16 @@
+# ML environment — separate from backend/requirements.txt since these are heavier and only
+# needed on the training/inference side. Use the same Python 3.12 venv approach (see
+# scripts/setup_env.sh, docs/ARCHITECTURE.md) — Python 3.14 breaks pydantic-core and likely other
+# native-extension wheels (torch included) as of 2026-09.
+
+torch>=2.5
+torchvision>=0.20
+opencv-python-headless>=4.10
+ultralytics>=8.3 # only if a YOLO-family detector is actually used — see docs/ARCHITECTURE.md
+pillow>=11.0
+numpy>=2.1
+pyyaml>=6.0
+scikit-learn>=1.5
+matplotlib>=3.9
+pytest>=8.3
+ruff>=0.8

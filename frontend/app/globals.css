@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens from the ui-ux-pro-max "Accessible & Ethical" clinical design system
+ * (see frontend/DESIGN.md). Calm cyan + health green, WCAG-AAA target.
+ */
+:root {
+  --color-primary: #0891b2;
+  --color-on-primary: #ffffff;
+  --color-secondary: #22d3ee;
+  --color-accent: #059669;
+  --color-background: #ffffff;
+  --color-foreground: #164e63;
+  --color-muted: #ecfeff;
+  --color-border: #a5f3fc;
+  --color-destructive: #dc2626;
+  --color-ring: #0891b2;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-primary: #22d3ee;
+    --color-on-primary: #082f36;
+    --color-secondary: #67e8f9;
+    --color-accent: #34d399;
+    --color-background: #0b1720;
+    --color-foreground: #e6fbff;
+    --color-muted: #102532;
+    --color-border: #164e63;
+    --color-destructive: #f87171;
+    --color-ring: #22d3ee;
+  }
+}
+
+@theme inline {
+  --color-background: var(--color-background);
+  --color-foreground: var(--color-foreground);
+  --font-sans: var(--font-body);
+  --font-heading: var(--font-heading);
+}
+
+body {
+  background: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-heading), ui-sans-serif, system-ui, sans-serif;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

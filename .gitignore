@@ -35,6 +35,7 @@ models/*.ckpt
 runs/
 wandb/
 mlruns/
+training/logs/
 
 # --- Data (licensed, large, never committed) ---
 data/raw/*
@@ -50,6 +51,7 @@ data/samples/*.avi
 .idea/
 .vscode/
 *.log
+.claude/scheduled_tasks.lock
 
 # --- Misc ---
 *.zip

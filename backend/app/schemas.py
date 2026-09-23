@@ -1,0 +1,58 @@
+"""API contract for inference results.
+
+This is the source of truth for the /predict response shape (see docs/ARCHITECTURE.md).
+Track A (ML) should return exactly this shape from inference/predict.py so Track B (backend)
+can pass it through with minimal glue. If the shape needs to change, update it here first and
+say so in the PR — both tracks depend on this file staying accurate.
+"""
+
+from enum import Enum
+
+from pydantic import BaseModel, Field
+
+
+class AnatomicalRegion(str, Enum):
+    PERITONEUM = "peritoneum"
+    OVARY_LEFT = "left_ovary"
+    OVARY_RIGHT = "right_ovary"
+    UTERUS = "uterus"
+    UNKNOWN = "unknown"
+
+
+class BoundingBox(BaseModel):
+    x_min: float = Field(..., ge=0, le=1, description="Normalized [0,1] image coordinates")
+    y_min: float = Field(..., ge=0, le=1)
+    x_max: float = Field(..., ge=0, le=1)
+    y_max: float = Field(..., ge=0, le=1)
+
+
+class DetectedRegion(BaseModel):
+    id: str
+    bbox: BoundingBox
+    confidence: float = Field(..., ge=0, le=1)
+    anatomical_region: AnatomicalRegion = AnatomicalRegion.UNKNOWN
+    second_look_flag: bool = False
+
+
+class PredictionResult(BaseModel):
+    regions: list[DetectedRegion]
+    is_demo_data: bool = Field(
+        ..., description="True until this is backed by a real model inference call"
+    )
+    disclaimer: str = (
+        "AI output is an experimental assistive result and does not constitute a diagnosis."
+    )
+
+
+class ProcedureMapEntry(BaseModel):
+    anatomical_region: AnatomicalRegion
+    distinct_region_count: int = Field(..., ge=0)
+
+
+class ProcedureSummary(BaseModel):
+    procedure_map: list[ProcedureMapEntry]
+    second_look_count: int = Field(..., ge=0)
+    is_demo_data: bool
+    disclaimer: str = (
+        "AI output is an experimental assistive result and does not constitute a diagnosis."
+    )
