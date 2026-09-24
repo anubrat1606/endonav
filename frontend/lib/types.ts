@@ -73,6 +73,75 @@ export interface ModelInfo {
   metrics: ModelMetrics | null;
 }
 
+// --- Case workflow (see docs/CASE_WORKFLOW.md) ---
+// AI never reaches the patient directly: a Finding is AI-suggested, doctor-reviewed, and only a
+// confirmed/edited Finding can ever appear in a generated report.
+
+export type ReviewDecision = "confirm" | "edit" | "reject";
+export type ReviewStatus = "pending" | ReviewDecision;
+
+export interface CaseCreateInput {
+  case_label: string;
+  patient_label: string;
+  procedure: string;
+  procedure_date: string;
+}
+
+export interface Finding {
+  id: string;
+  case_id: string;
+  created_at: string;
+  ai_confidence: number;
+  ai_bbox: BoundingBox;
+  ai_anatomical_region: AnatomicalRegion;
+  ai_second_look_flag: boolean;
+  ai_is_demo_data: boolean;
+  frame_data_url: string | null;
+  review_status: ReviewStatus;
+  final_label: string | null;
+  final_location: string | null;
+  doctor_note: string | null;
+  reviewed_at: string | null;
+}
+
+export interface Case {
+  id: string;
+  case_label: string;
+  patient_label: string;
+  procedure: string;
+  procedure_date: string;
+  created_at: string;
+  report_sent_at: string | null;
+  followup_next_step: string | null;
+  followup_due_date: string | null;
+  followup_status: string;
+}
+
+export interface CaseDetail extends Case {
+  findings: Finding[];
+}
+
+export interface FindingReviewInput {
+  decision: ReviewDecision;
+  final_label?: string | null;
+  final_location?: string | null;
+  doctor_note?: string | null;
+}
+
+export interface FollowUpInput {
+  next_step?: string | null;
+  due_date?: string | null;
+  status: string;
+}
+
+export interface SendReportResult {
+  case_id: string;
+  sent_at: string;
+  simulated: boolean;
+  message_preview: string;
+  pdf_url: string;
+}
+
 export const ANATOMICAL_REGION_LABELS: Record<AnatomicalRegion, string> = {
   peritoneum: "Peritoneum",
   left_ovary: "Left ovary",

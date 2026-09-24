@@ -8,6 +8,7 @@ const NAV_ITEMS = [
   { href: "/analyze", label: "Analyze" },
   { href: "/procedure-map", label: "Procedure map" },
   { href: "/live", label: "Live analysis" },
+  { href: "/cases", label: "Cases" },
 ];
 
 export function Header() {
@@ -29,7 +30,7 @@ export function Header() {
           <ModelStatusPill />
           <nav aria-label="Main" className="flex items-center gap-1">
             {NAV_ITEMS.map((item) => {
-              const active = pathname === item.href;
+              const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
               return (
                 <Link
                   key={item.href}
