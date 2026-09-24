@@ -73,3 +73,28 @@ class ProcedureSummary(BaseModel):
     disclaimer: str = (
         "AI output is an experimental assistive result and does not constitute a diagnosis."
     )
+
+
+class ModelMetrics(BaseModel):
+    """Real held-out test-split numbers — see models/README.md and docs/EVALUATION.md, the
+    source of truth. Update both together if the model is retrained."""
+
+    precision: float
+    recall: float
+    map_50: float
+    map_50_95: float
+    test_images: int
+    test_instances: int
+
+
+class ModelInfo(BaseModel):
+    is_model_loaded: bool = Field(
+        ..., description="False when no checkpoint is present — endpoints fall back to demo data"
+    )
+    checkpoint_name: str | None = None
+    task: str = "binary (lesion / no-lesion)"
+    dataset: str = "GLENDA v1.5 annotated subset"
+    train_images: int = 269
+    val_images: int = 59
+    test_images: int = 45
+    metrics: ModelMetrics | None = None

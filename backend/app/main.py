@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.routers import predict, procedure_summary
+from app.routers import model_info, predict, procedure_summary
 
 app = FastAPI(
     title="EndoNav API",
@@ -21,6 +21,7 @@ app.add_middleware(
 
 app.include_router(predict.router)
 app.include_router(procedure_summary.router)
+app.include_router(model_info.router)
 
 
 @app.get("/health")
