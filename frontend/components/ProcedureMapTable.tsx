@@ -4,6 +4,14 @@ import { ANATOMICAL_REGION_LABELS } from "@/lib/types";
 export function ProcedureMapTable({ entries }: { entries: ProcedureMapEntry[] }) {
   const maxCount = Math.max(1, ...entries.map((e) => e.distinct_region_count));
 
+  if (entries.length === 0) {
+    return (
+      <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-muted)] px-4 py-6 text-center text-sm text-[var(--color-foreground)]/70">
+        No candidate regions were tracked in this clip.
+      </div>
+    );
+  }
+
   return (
     <div className="overflow-hidden rounded-lg border border-[var(--color-border)]">
       <table className="w-full border-collapse text-left">
