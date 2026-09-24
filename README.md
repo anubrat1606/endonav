@@ -12,7 +12,7 @@ Detecting endometriosis-like regions in laparoscopic images is an active, non-no
 
 ## Project status
 
-This repo was scaffolded before the ML pipeline exists. Track real progress in [docs/PLAN.md](docs/PLAN.md) and [docs/TASKS.md](docs/TASKS.md) — do not trust this README for current state; trust the code and the PR history.
+**Event is 2026-09-25 — see [docs/FINAL_SPRINT.md](docs/FINAL_SPRINT.md) for the active task split and ground rules.** The ML pipeline (data, trained model, evaluation, tracking/procedure-map) is done and verified — see [docs/PLAN.md](docs/PLAN.md) and [docs/TASKS.md](docs/TASKS.md) for how it got there. Do not trust this README for current state; trust the code and the PR history.
 
 ## Repository layout
 

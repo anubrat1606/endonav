@@ -1,5 +1,7 @@
 # Task split — 4 days, 2 active contributors
 
+> **The event moved up to 2026-09-25.** This doc is the historical record of how Days 1–3 actually went (useful context, keep it) — for the active task list and ground rules right now, go to [docs/FINAL_SPRINT.md](FINAL_SPRINT.md) instead.
+
 **Owners:** @anubrat1606 (repo owner — required reviewer on every PR, per CONTRIBUTING.md), @rishikadhakate.
 **@sahitidomudala-hub** has been added as a collaborator but has no assigned track yet — add her section here when scope is decided; don't block on it.
 
