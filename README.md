@@ -6,7 +6,7 @@
 
 ## What this is
 
-EndoNav analyzes laparoscopic images/video and highlights *candidate* suspicious regions for clinician review, and (as a differentiator beyond single-image classification) aggregates those detections across a procedure into a visual, explainable summary. It's built on the public [GLENDA](https://ftp.itec.aau.at/datasets/GLENDA/) dataset (CC BY-NC 4.0).
+EndoNav analyzes laparoscopic images/video and highlights *candidate* suspicious regions for clinician review, and (as a differentiator beyond single-image classification) aggregates those detections across a procedure into a visual, explainable summary. Trained on the public [GLENDA](https://ftp.itec.aau.at/datasets/GLENDA/) and [ENID](https://ftp.itec.aau.at/datasets/ENID/) datasets (both CC BY-NC 4.0) combined — see [docs/DATASET.md](docs/DATASET.md).
 
 Detecting endometriosis-like regions in laparoscopic images is an active, non-novel research area (classification, Grad-CAM explainability, U-Net segmentation, YOLO detection all exist in prior work — see [docs/RESEARCH.md](docs/RESEARCH.md)). Our contribution is the **workflow**, not a claim of a novel detector. See [docs/RESEARCH.md](docs/RESEARCH.md) for the honest literature comparison before repeating any positioning claim in a pitch.
 
@@ -69,4 +69,4 @@ See [scripts/setup_env.sh](scripts/setup_env.sh) for a one-shot local setup, and
 
 ## License
 
-Code: MIT (see [LICENSE](LICENSE)). The GLENDA dataset itself is **CC BY-NC 4.0** — non-commercial use only; do not redistribute raw dataset files in this repo.
+Code: MIT (see [LICENSE](LICENSE)). GLENDA and ENID are both **CC BY-NC 4.0** — non-commercial use only. Real surgical footage used for demo purposes (`data/samples/real_footage/`, gitignored) is **CC BY-NC-SA 4.0** from an open-access case report — see that folder's own README for source/attribution. Do not redistribute any of this raw data/footage in this repo.

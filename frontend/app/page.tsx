@@ -71,8 +71,8 @@ export default function LandingPage() {
             >
               <div className="relative aspect-video overflow-hidden rounded-lg">
                 <Image
-                  src="/hero-detection.jpg"
-                  alt="Real EndoNav detection on a held-out GLENDA test frame, showing a candidate suspicious region highlighted at 81% confidence"
+                  src="/hero-detection-v2.jpg"
+                  alt="Real EndoNav detections on a held-out test frame, showing candidate suspicious regions highlighted at up to 82% confidence"
                   fill
                   className="object-cover"
                   priority

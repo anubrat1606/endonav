@@ -47,6 +47,9 @@ data/processed/*
 !data/samples/**
 data/samples/*.mp4
 data/samples/*.avi
+data/samples/**/*.mp4
+data/samples/**/*.avi
+data/samples/**/*.mov
 
 # --- OS / editor ---
 .DS_Store

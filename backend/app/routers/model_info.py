@@ -17,10 +17,13 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 CHECKPOINT_PATH = REPO_ROOT / "models" / "glenda_binary_yolov8n.pt"
 
 METRICS = ModelMetrics(
-    precision=0.382,
-    recall=0.279,
-    map_50=0.222,
-    map_50_95=0.090,
+    # GLENDA+ENID combined model, measured on the GLENDA-only test split (the benchmark tracked
+    # throughout this project) — see models/README.md for the full comparison including the
+    # combined-test-set numbers, which tell a more nuanced story than these four alone.
+    precision=0.457,
+    recall=0.297,
+    map_50=0.244,
+    map_50_95=0.105,
     test_images=45,
     test_instances=91,
 )

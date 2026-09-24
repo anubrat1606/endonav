@@ -93,8 +93,8 @@ class ModelInfo(BaseModel):
     )
     checkpoint_name: str | None = None
     task: str = "binary (lesion / no-lesion)"
-    dataset: str = "GLENDA v1.5 annotated subset"
-    train_images: int = 269
-    val_images: int = 59
-    test_images: int = 45
+    dataset: str = "GLENDA v1.5 + ENID v1.0 combined"
+    train_images: int = 405
+    val_images: int = 54
+    test_images: int = 74
     metrics: ModelMetrics | None = None

@@ -2,12 +2,19 @@
 # No magic numbers in train.py/evaluate.py; everything tunable lives here (see docs/ARCHITECTURE.md).
 
 dataset:
-  raw_dir: data/raw/glenda
-  processed_dir: data/processed/glenda
-  # Fill in once docs/DATASET.md's open questions are resolved on Day 1.
-  annotated_subset: GLENDA_MULTICOLOR
+  # Each source has the same layout (coco.json + frames/ + annots/, filenames
+  # c_<case>_v_(video_<id>.mp4)_f_<frame>) - both are from the ITEC/Klagenfurt group, same
+  # toolchain. Case IDs are namespaced per-source when combined (see prepare_dataset.py) since
+  # both datasets independently number cases from ~1, so raw IDs collide across sources.
+  sources:
+    - name: glenda
+      raw_dir: data/raw/glenda_v1.5_classes/Glenda_v1.5_classes
+    - name: enid
+      raw_dir: data/raw/enid/dataset/ENID_v1.0_dataset
+  processed_dir: data/processed/combined
   split:
-    method: sequence_level # never frame_level — see docs/DATASET.md leakage note
+    method: case_level # never frame_level — see docs/DATASET.md leakage note; case, not just
+      # video, because a case can span multiple videos (54/102 in GLENDA, 32/80 in ENID)
     train: 0.7
     val: 0.15
     test: 0.15

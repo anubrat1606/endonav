@@ -1,6 +1,11 @@
-# Dataset: GLENDA
+# Datasets: GLENDA + ENID
 
-**Status: downloaded and verified** (2026-09-24) — `data/raw/glenda_v1.5_classes/` (annotated subset, `Glenda_v1.5_classes.zip`). Everything below is confirmed against the actual files, not the paper/website description — this supersedes the pre-download version of this doc.
+**Status: both downloaded and verified** (2026-09-24). Training now uses **both combined**
+(`training/config.yaml`'s `dataset.sources`) — 533 images total (373 GLENDA + 160 ENID), rather
+than GLENDA alone. Everything below is confirmed against the actual files, not paper/website
+descriptions.
+
+## GLENDA
 
 ## Source & license
 
@@ -59,9 +64,69 @@ The `coco.json` already has both **polygon segmentation** and a derived **`bbox`
 
 Not downloaded yet — `GLENDA_v1.5_no_pathology.zip` is 867MB. For a binary detector we likely want some true negatives; pull a sampled subset of that (not the whole 867MB) once the positive-class pipeline is working, rather than downloading it all upfront.
 
+## ENID
+
+Same research group (ITEC, Alpen-Adria-Universität Klagenfurt) as GLENDA, same toolchain — same
+filename/COCO conventions, which is why `training/prepare_dataset.py` could combine both with
+minimal extra code (just per-source case-ID namespacing).
+
+- Official host: http://ftp.itec.aau.at/datasets/ENID/
+- Downloaded: `downloads/datasets/ENID_v1.0_dataset.zip` (**12.7MB**) — the annotated set — plus
+  `downloads/splits/ENID_v1.0_split_80_10_10.zip` (official split, not currently used —
+  `prepare_dataset.py` builds its own case-level split across both sources combined instead, for
+  consistency with how GLENDA is handled).
+- **License: CC BY-NC 4.0** — same terms as GLENDA. Not committed to this repo.
+- A much larger "Tracked ENID" variant also exists (`ENID_v1.0_tracked.zip`, 973MB, 12,533 frames
+  with temporal tracking data derived via kernelized correlation filters) — **not downloaded**,
+  out of scope for now, but worth knowing about if real tracked-frame ground truth is ever needed
+  to formally evaluate `inference/tracking.py` (right now that's only spot-verified on one
+  synthetic clip, see `docs/EVALUATION.md`).
+
+### Structure (confirmed) — same layout as GLENDA
+
+```
+data/raw/enid/dataset/ENID_v1.0_dataset/
+  coco.json     # same format as GLENDA's
+  frames/       # 160 JPEGs, 640x360, same c_<case>_v_(video_<id>.mp4)_f_<frame> naming
+  annots/       # 160 PNGs
+  labels.txt / colors.txt / config.json
+```
+
+### Why this matters beyond "more data"
+
+ENID's single class, `6.1.1.5_Endo-Dots`, is small superficial endometriotic implant spots — a
+visually distinct presentation from GLENDA's four classes (which lean toward larger, clearer
+lesions). Combined with GLENDA for the binary task, this is genuinely complementary positive-class
+diversity, not just more of the same images.
+
+| Class | Images | Annotations |
+|---|---|---|
+| `6.1.1.5_Endo-Dots` | 160 | 358 |
+
+**80 unique cases, 32 with more than one video** — same leakage consideration as GLENDA, same
+fix (case-level split).
+
+## Combined dataset (current default for training)
+
+`training/config.yaml`'s `dataset.sources` lists both GLENDA and ENID; `prepare_dataset.py`
+namespaces case IDs per-source (`glenda_14` vs `enid_14` — both datasets independently number
+cases from ~1, so raw IDs collide) before doing one case-level split across the pooled set:
+
+| Split | Cases | Images |
+|---|---|---|
+| train | 127 | 405 |
+| val | 27 | 54 |
+| test | 28 | 74 |
+| **Total** | **182** | **533** |
+
+Real comparison of a model trained on GLENDA-only vs. GLENDA+ENID, evaluated identically, is in
+`docs/EVALUATION.md` — update that doc, not this one, once the combined-data training run finishes.
+
 ## Preprocessing
 
-`training/prepare_dataset.py` (see repo) does the case-level split and converts COCO bboxes into whatever format the trainer needs. Re-run it if the split logic changes — don't hand-edit split files.
+`training/prepare_dataset.py` (see repo) does the case-level split across all configured sources
+and converts COCO bboxes into whatever format the trainer needs. Re-run it if the split logic or
+source list changes — don't hand-edit split files.
 
 ## Fallback if GLENDA access is blocked
 
