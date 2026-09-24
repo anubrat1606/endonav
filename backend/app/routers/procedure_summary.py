@@ -4,6 +4,12 @@ why tracking/mapping, not detection alone, is the pitch).
 Same pattern as predict.py: shells out to the training venv (torch/ultralytics live there, kept
 out of backend/requirements.txt to keep this service's own CI/install fast), falls back to a
 clearly-labeled demo response when no checkpoint exists.
+
+**Same real/demo distinction predict.py makes:** a genuinely bad/corrupt upload (the subprocess
+exits 2 — see inference/procedure_summary.py's ValueError handling) is NOT the same situation as
+"no checkpoint available" and must NOT silently become a demo result. Only missing
+checkpoint/venv, a timeout, or an unparseable response fall back to demo; a bad-input exit
+propagates as a real 422.
 """
 
 import json
@@ -68,7 +74,14 @@ def _run_real_analysis(video_path: Path) -> ProcedureSummary | None:
             check=True,
         )
         return ProcedureSummary(**json.loads(proc.stdout))
-    except (subprocess.CalledProcessError, subprocess.TimeoutExpired, json.JSONDecodeError) as e:
+    except subprocess.CalledProcessError as e:
+        if e.returncode == 2:
+            # Bad/corrupt input, not an infra problem — surface it instead of masking it as a
+            # labeled-but-fake demo result (that would tell the user their upload worked).
+            raise HTTPException(422, f"Could not process video: {e.stderr.strip()}") from e
+        logger.warning("Real video analysis failed, falling back to demo response: %s", e.stderr)
+        return None
+    except (subprocess.TimeoutExpired, json.JSONDecodeError) as e:
         logger.warning("Real video analysis failed, falling back to demo response: %s", e)
         return None
 
