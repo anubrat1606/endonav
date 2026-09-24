@@ -6,9 +6,18 @@ import { UploadCloud } from "lucide-react";
 interface UploadDropzoneProps {
   onFileSelected: (file: File) => void;
   disabled?: boolean;
+  accept?: string;
+  label?: string;
+  hint?: string;
 }
 
-export function UploadDropzone({ onFileSelected, disabled = false }: UploadDropzoneProps) {
+export function UploadDropzone({
+  onFileSelected,
+  disabled = false,
+  accept = "image/png, image/jpeg",
+  label = "Drop a laparoscopic image here, or click to browse",
+  hint = "JPG or PNG. This is a research prototype — use non-identifying sample or research-licensed imagery only.",
+}: UploadDropzoneProps) {
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -45,19 +54,14 @@ export function UploadDropzone({ onFileSelected, disabled = false }: UploadDropz
       >
         <UploadCloud className="h-10 w-10 text-[var(--color-primary)]" aria-hidden="true" />
         <div>
-          <p className="font-medium text-[var(--color-foreground)]">
-            Drop a laparoscopic image here, or click to browse
-          </p>
-          <p className="mt-1 text-sm text-[var(--color-foreground)]/70">
-            JPG or PNG. This is a research prototype — use non-identifying sample or
-            research-licensed imagery only.
-          </p>
+          <p className="font-medium text-[var(--color-foreground)]">{label}</p>
+          <p className="mt-1 text-sm text-[var(--color-foreground)]/70">{hint}</p>
         </div>
         <input
           ref={inputRef}
           id={inputId}
           type="file"
-          accept="image/png, image/jpeg"
+          accept={accept}
           className="sr-only"
           disabled={disabled}
           onChange={(e) => handleFiles(e.target.files)}

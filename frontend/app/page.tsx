@@ -45,7 +45,7 @@ export default function LandingPage() {
             </Button>
           </Link>
           <Link href="/procedure-map">
-            <Button variant="secondary">View a sample procedure map</Button>
+            <Button variant="secondary">Try procedure mapping</Button>
           </Link>
         </div>
       </div>

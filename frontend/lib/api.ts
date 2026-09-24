@@ -28,22 +28,30 @@ export async function predictImage(file: File): Promise<PredictionResult> {
 }
 
 /**
- * The /procedure-summary endpoint doesn't exist yet — that's Day 3 work (tracking + mapping,
- * see docs/PLAN.md). Until then this returns clearly-labeled demo data so the Procedure Map
- * screen can be built and reviewed ahead of the real pipeline. Swap this for a real fetch()
- * once backend/app/routers has a procedure-summary route, and delete this function.
+ * Uploads a short clip to /procedure-summary — frame extraction, per-frame detection, tracking
+ * and dedup all happen server-side (see inference/procedure_summary.py). Returns is_demo_data:
+ * true if the backend has no trained checkpoint available (falls back gracefully rather than
+ * erroring — see backend/app/routers/procedure_summary.py).
  */
-export async function getDemoProcedureSummary(): Promise<ProcedureSummary> {
-  return {
-    procedure_map: [
-      { anatomical_region: "peritoneum", distinct_region_count: 3 },
-      { anatomical_region: "left_ovary", distinct_region_count: 1 },
-      { anatomical_region: "right_ovary", distinct_region_count: 0 },
-      { anatomical_region: "uterus", distinct_region_count: 1 },
-    ],
-    second_look_count: 2,
-    is_demo_data: true,
-    disclaimer:
-      "AI output is an experimental assistive result and does not constitute a diagnosis.",
-  };
+export async function analyzeProcedureVideo(file: File): Promise<ProcedureSummary> {
+  const formData = new FormData();
+  formData.append("video", file);
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}/procedure-summary`, {
+      method: "POST",
+      body: formData,
+    });
+  } catch {
+    throw new ApiError(
+      `Could not reach the EndoNav backend at ${API_BASE_URL}. Is it running? (see README "Getting started")`
+    );
+  }
+
+  if (!response.ok) {
+    throw new ApiError(`Procedure analysis request failed (${response.status})`);
+  }
+
+  return (await response.json()) as ProcedureSummary;
 }

@@ -44,19 +44,20 @@ Backend API, frontend UI, integration, demo polish. Lives in `backend/`, `fronte
 
 **End of Day 2 sync:** a real uploaded image produces a real AI-highlighted result in the running app. Demo this to each other before moving to Day 3.
 
-## Day 3 — Differentiator: tracking + procedure map
+## Day 3 — Differentiator: tracking + procedure map ✅ done 2026-09-24 (event moved up — compressed into Day 1's session)
 
-**Track A**
-- [ ] `inference/video.py`: frame extraction from a short demo clip
-- [ ] `inference/tracking.py`: IoU/centroid tracker, dedup logic across frames
-- [ ] Aggregation logic: tracked detections → procedure-level summary (counts, rough class breakdown)
+**Track A** — all done
+- [x] `inference/video.py`: frame extraction — generic OpenCV, works on any real video
+- [x] `inference/tracking.py`: IoU/centroid tracker, dedup logic across frames — verified: 20 raw detections → 1 correct distinct track on the demo clip
+- [x] `inference/procedure_summary.py`: orchestrates video → frames → detect → track → `ProcedureSummary`
+- [x] `scripts/make_demo_clip.py`: generates the demo clip (real frame + real detector/tracker + **simulated** camera motion — GLENDA has no raw video, see docs/PLAN.md Day 3 for why). **Read that caveat before presenting.**
 
-**Track B**
-- [ ] Backend: video upload + async processing endpoint (or simplest thing that works — don't over-engineer, see CONTRIBUTING.md)
-- [ ] Frontend: procedure map view (visual aggregation, per docs/PLAN.md output mockup)
-- [ ] Frontend: processing-state UI for video (this will not be instant — label it "offline analysis," not real-time, per docs/PLAN.md)
+**Track B** — all done
+- [x] Backend: `POST /procedure-summary` (synchronous — a short clip processes in seconds, async wasn't needed; simplest thing that works)
+- [x] Frontend: `/procedure-map` is now a real upload flow (was a static mock), same UX pattern as `/analyze`
+- [x] Frontend: processing-state UI labeled "offline analysis," not real-time
 
-**End of Day 3 sync:** full pipeline demo — video in, tracked/deduplicated detections, procedure map out. This is the pitch's central proof point; don't skip rehearsing it together.
+**End of Day 3 sync — met:** full pipeline demo verified via curl — clip in, tracked/deduplicated detections, procedure map out, `is_demo_data: false`. **Still needs:** a real click-through in an actual browser (file upload can't be scripted from an automated one) — do this together before the event, it's the last unverified link in the chain.
 
 ## Day 4 — Polish, evaluation, pitch
 
