@@ -4,6 +4,20 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8
 
 export class ApiError extends Error {}
 
+/**
+ * The backend rejects bad uploads with a human-readable `detail` (e.g. 413 "Image too large ...",
+ * see backend/app/limits.py). Show that instead of a bare status code so the user knows what to fix.
+ */
+async function apiErrorFrom(response: Response, fallback: string): Promise<ApiError> {
+  try {
+    const body = await response.json();
+    if (typeof body?.detail === "string" && body.detail) return new ApiError(body.detail);
+  } catch {
+    // Non-JSON error body — fall through to the generic message.
+  }
+  return new ApiError(`${fallback} (${response.status})`);
+}
+
 export async function predictImage(file: File): Promise<PredictionResult> {
   const formData = new FormData();
   formData.append("image", file);
@@ -21,7 +35,7 @@ export async function predictImage(file: File): Promise<PredictionResult> {
   }
 
   if (!response.ok) {
-    throw new ApiError(`Prediction request failed (${response.status})`);
+    throw await apiErrorFrom(response, "Prediction request failed");
   }
 
   return (await response.json()) as PredictionResult;
@@ -50,7 +64,7 @@ export async function analyzeProcedureVideo(file: File): Promise<ProcedureSummar
   }
 
   if (!response.ok) {
-    throw new ApiError(`Procedure analysis request failed (${response.status})`);
+    throw await apiErrorFrom(response, "Procedure analysis request failed");
   }
 
   return (await response.json()) as ProcedureSummary;

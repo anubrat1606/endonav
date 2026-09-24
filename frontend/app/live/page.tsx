@@ -91,6 +91,8 @@ export default function LivePage() {
     setRegions([]);
     setFrameCount(0);
     setLatencyMs(null);
+    setError(null);
+    setIsDemo(false);
   }
 
   const secondLookActive = regions.some((r) => r.second_look_flag);
@@ -139,6 +141,7 @@ export default function LivePage() {
                 ref={videoRef}
                 src={videoUrl}
                 className="block w-full"
+                onSeeking={() => setRegions([])}
                 onPlay={() => setIsPlaying(true)}
                 onPause={() => setIsPlaying(false)}
                 onEnded={() => setIsPlaying(false)}

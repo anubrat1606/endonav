@@ -34,7 +34,7 @@ export default function LandingPage() {
         <div className="mx-auto grid max-w-6xl gap-12 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-[1.1fr_1fr] lg:items-center">
           <div>
             <p className="text-xs font-medium uppercase tracking-widest text-[var(--color-secondary)]">
-              Research prototype — GLENDA dataset
+              Research prototype — GLENDA + ENID datasets
             </p>
             <h1 className="mt-4 font-serif text-4xl leading-[1.1] text-[var(--color-foreground)] sm:text-5xl lg:text-6xl">
               Reading a procedure,

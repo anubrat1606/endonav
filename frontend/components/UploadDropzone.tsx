@@ -11,6 +11,31 @@ interface UploadDropzoneProps {
   hint?: string;
 }
 
+const FRIENDLY_TYPE_NAMES: Record<string, string> = { jpeg: "JPG", quicktime: "MOV" };
+
+/** The `accept` attribute only filters the file picker — dropped files bypass it, so check here. */
+function matchesAccept(file: File, accept: string): boolean {
+  // Some OS/browser combos report no MIME type at all for valid files (e.g. .mov on Windows);
+  // don't reject those here — the backend still validates.
+  if (!file.type) return true;
+  return accept.split(",").some((raw) => {
+    const type = raw.trim().toLowerCase();
+    if (!type) return false;
+    if (type.startsWith(".")) return file.name.toLowerCase().endsWith(type);
+    if (type.endsWith("/*")) return file.type.startsWith(type.slice(0, -1));
+    return file.type === type;
+  });
+}
+
+function describeAccept(accept: string): string {
+  return accept
+    .split(",")
+    .map((raw) => raw.trim().split("/")[1] ?? "")
+    .filter(Boolean)
+    .map((sub) => FRIENDLY_TYPE_NAMES[sub] ?? sub.toUpperCase())
+    .join(" or ");
+}
+
 export function UploadDropzone({
   onFileSelected,
   disabled = false,
@@ -21,10 +46,24 @@ export function UploadDropzone({
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [rejection, setRejection] = useState<string | null>(null);
 
   function handleFiles(files: FileList | null) {
     const file = files?.[0];
-    if (file) onFileSelected(file);
+    // Clear the input so choosing the same file again after a rejection still fires onChange.
+    if (inputRef.current) inputRef.current.value = "";
+    if (!file) return;
+
+    if (file.size === 0) {
+      setRejection("That file is empty. Please choose a different file.");
+      return;
+    }
+    if (!matchesAccept(file, accept)) {
+      setRejection(`That file type isn't supported. Please choose a ${describeAccept(accept)} file.`);
+      return;
+    }
+    setRejection(null);
+    onFileSelected(file);
   }
 
   function handleDrop(e: DragEvent<HTMLLabelElement>) {
@@ -67,6 +106,11 @@ export function UploadDropzone({
           onChange={(e) => handleFiles(e.target.files)}
         />
       </label>
+      {rejection && (
+        <p role="alert" className="mt-3 text-sm text-[var(--color-destructive)]">
+          {rejection}
+        </p>
+      )}
     </div>
   );
 }
