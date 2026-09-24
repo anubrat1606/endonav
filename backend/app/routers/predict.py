@@ -7,10 +7,16 @@ which reloads torch + the checkpoint every call (~3.5s measured) — far too slo
 frame-by-frame video use case. Proxying to an already-running server cuts that to the low tens of
 milliseconds once warm.
 
-If the inference server isn't reachable (not started, or no checkpoint loaded — see
-inference/server.py), this falls back to a clearly-labeled demo response instead of erroring, per
-docs/PLAN.md "Demo vs. real output": the frontend's DEMO DATA badge exists specifically to make
-this fallback visible rather than deceptive.
+If the inference server isn't reachable at all, or reports no checkpoint loaded (503), this falls
+back to a clearly-labeled demo response instead of erroring, per docs/PLAN.md "Demo vs. real
+output": the frontend's DEMO DATA badge exists specifically to make this fallback visible rather
+than deceptive.
+
+**Important distinction, added after a teammate's PR review found this conflated:** a genuinely
+bad/corrupt upload (inference/server.py returns 422 for that) is NOT the same situation as "the
+server is unavailable" and must NOT silently become a demo result — that would show the user a
+fake-but-labeled detection instead of telling them their file was the problem. Only
+connection-level failures and 503 (not ready) fall back to demo; a 422 propagates as a real error.
 """
 
 import logging
@@ -51,10 +57,30 @@ async def _run_real_inference(filename: str, content: bytes) -> PredictionResult
                 f"{INFERENCE_SERVER_URL}/infer",
                 files={"image": (filename, content)},
             )
-        response.raise_for_status()
+    except httpx.TransportError as e:
+        # Server process isn't up / unreachable — a real "no model available" situation.
+        logger.warning("Inference server unreachable, falling back to demo response: %s", e)
+        return None
+
+    if response.status_code == 503:
+        # No checkpoint loaded — also a real "no model available" situation, not this input's fault.
+        logger.warning("Inference server has no checkpoint loaded, falling back to demo response")
+        return None
+
+    if response.status_code >= 400:
+        # The server IS up and processed the request — it rejected THIS input specifically (e.g.
+        # 422 for an undecodable file, see inference/server.py). Surface that to the caller rather
+        # than masking it as demo data, which would misleadingly look like a real prediction.
+        try:
+            detail = response.json().get("detail", response.text)
+        except ValueError:
+            detail = response.text
+        raise HTTPException(response.status_code, str(detail))
+
+    try:
         return PredictionResult(**response.json())
-    except (httpx.HTTPError, ValueError) as e:
-        logger.warning("Real inference unavailable, falling back to demo response: %s", e)
+    except ValueError as e:
+        logger.warning("Inference server returned an unparseable response, falling back: %s", e)
         return None
 
 

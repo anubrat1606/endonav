@@ -54,4 +54,14 @@ async def infer(image: UploadFile) -> dict:
     with tempfile.NamedTemporaryFile(suffix=suffix) as tmp:
         tmp.write(await image.read())
         tmp.flush()
-        return predict(Path(tmp.name), CHECKPOINT_PATH)
+        try:
+            return predict(Path(tmp.name), CHECKPOINT_PATH)
+        except Exception as e:
+            # A bad/corrupt/non-image upload fails inside ultralytics/opencv with whatever
+            # exception type they happen to raise — not worth enumerating. This is a real,
+            # deliberate 4xx about THIS input, distinct from "server unreachable" (a connection
+            # error, which never reaches this line at all). The caller (backend/app/routers/
+            # predict.py) relies on that distinction to decide demo-fallback vs. a real error —
+            # see its module docstring. Found via a teammate's PR review (#2): before this,
+            # any decode failure here surfaced as an unlabeled demo result on the frontend.
+            raise HTTPException(422, f"Could not process image: {e}") from e
