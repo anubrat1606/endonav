@@ -42,6 +42,11 @@ class Track:
     max_confidence: float = 0.0
     anatomical_region: str = "unknown"
     missed_frames: int = 0
+    # The frame/bbox where this track's confidence peaked — used to render a representative
+    # preview image (see inference/procedure_summary.py), so the UI can show what was actually
+    # seen rather than just a bare count.
+    best_frame_idx: int = 0
+    best_bbox: dict = field(default_factory=dict)
 
     @property
     def distinct(self) -> bool:
@@ -76,7 +81,10 @@ def track_and_dedupe(per_frame_detections: list[list[dict]]) -> list[Track]:
             if best_det is not None and best_iou >= IOU_MATCH_THRESHOLD:
                 track.last_bbox = best_det["bbox"]
                 track.frame_ids.append(frame_idx)
-                track.max_confidence = max(track.max_confidence, best_det["confidence"])
+                if best_det["confidence"] >= track.max_confidence:
+                    track.max_confidence = best_det["confidence"]
+                    track.best_frame_idx = frame_idx
+                    track.best_bbox = best_det["bbox"]
                 track.missed_frames = 0
                 unmatched_detections.remove(best_det)
                 matched_track_ids.add(id(track))
@@ -91,6 +99,8 @@ def track_and_dedupe(per_frame_detections: list[list[dict]]) -> list[Track]:
                     frame_ids=[frame_idx],
                     max_confidence=det["confidence"],
                     anatomical_region=det.get("anatomical_region", "unknown"),
+                    best_frame_idx=frame_idx,
+                    best_bbox=det["bbox"],
                 )
             )
             next_id += 1

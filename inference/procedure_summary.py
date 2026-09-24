@@ -3,23 +3,47 @@ tracking/dedup -> procedure-level summary. Thin CLI glue over video.py + predict
 so the backend can invoke one subprocess (see backend/app/routers/procedure_summary.py) rather
 than three, mirroring how inference/predict.py is shelled out to for the single-image endpoint.
 
+Also attaches a representative preview image (best-confidence frame, with its real bbox) per
+distinct track — see backend/app/schemas.py TrackedRegionPreview — so the UI can show what was
+actually seen instead of just a bare count.
+
 Usage:
     python inference/procedure_summary.py path/to/clip.mp4 --checkpoint models/glenda_binary_yolov8n.pt --json
 """
 
 import argparse
+import base64
 import json
 import tempfile
 from pathlib import Path
 
-from inference.predict import predict
-from inference.tracking import to_procedure_summary, track_and_dedupe
+from inference.predict import SECOND_LOOK_CONFIDENCE_THRESHOLD, predict
+from inference.tracking import Track, to_procedure_summary, track_and_dedupe
 from inference.video import extract_frames
 
 
-def analyze_video(
-    video_path: Path, checkpoint: str, fps: float = 2.0
-) -> dict:
+def _frame_to_data_url(frame_path: Path) -> str:
+    encoded = base64.b64encode(frame_path.read_bytes()).decode("ascii")
+    return f"data:image/jpeg;base64,{encoded}"
+
+
+def _build_tracked_region_previews(tracks: list[Track], frame_paths: list[Path]) -> list[dict]:
+    previews = []
+    for track in tracks:
+        previews.append(
+            {
+                "track_id": track.track_id,
+                "anatomical_region": track.anatomical_region,
+                "confidence": track.max_confidence,
+                "second_look_flag": track.max_confidence >= SECOND_LOOK_CONFIDENCE_THRESHOLD,
+                "frame_data_url": _frame_to_data_url(frame_paths[track.best_frame_idx]),
+                "bbox": track.best_bbox,
+            }
+        )
+    return previews
+
+
+def analyze_video(video_path: Path, checkpoint: str, fps: float = 2.0) -> dict:
     with tempfile.TemporaryDirectory() as tmp_dir:
         frame_paths = extract_frames(video_path, fps, Path(tmp_dir))
         if not frame_paths:
@@ -29,8 +53,12 @@ def analyze_video(
             predict(frame_path, checkpoint)["regions"] for frame_path in frame_paths
         ]
 
-    tracks = track_and_dedupe(per_frame_detections)
-    return to_procedure_summary(tracks)
+        tracks = track_and_dedupe(per_frame_detections)
+        summary = to_procedure_summary(tracks)
+        # Built while frame_paths still exist on disk (tempdir cleans up on context exit).
+        summary["tracked_regions"] = _build_tracked_region_previews(tracks, frame_paths)
+
+    return summary
 
 
 def main() -> None:

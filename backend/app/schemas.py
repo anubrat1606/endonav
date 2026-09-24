@@ -49,9 +49,26 @@ class ProcedureMapEntry(BaseModel):
     distinct_region_count: int = Field(..., ge=0)
 
 
+class TrackedRegionPreview(BaseModel):
+    """Visual evidence for one distinct tracked region — lets the UI show the user what was
+    actually seen and where, instead of just a bare count. See inference/tracking.py: the
+    frame/bbox come from whichever frame had this track's highest-confidence detection."""
+
+    track_id: str
+    anatomical_region: AnatomicalRegion = AnatomicalRegion.UNKNOWN
+    confidence: float = Field(..., ge=0, le=1)
+    second_look_flag: bool = False
+    frame_data_url: str = Field(..., description="data:image/jpeg;base64,... of the best frame")
+    bbox: BoundingBox
+
+
 class ProcedureSummary(BaseModel):
     procedure_map: list[ProcedureMapEntry]
     second_look_count: int = Field(..., ge=0)
+    tracked_regions: list[TrackedRegionPreview] = Field(
+        default_factory=list,
+        description="One preview per distinct track, for visual grounding of the counts above",
+    )
     is_demo_data: bool
     disclaimer: str = (
         "AI output is an experimental assistive result and does not constitute a diagnosis."

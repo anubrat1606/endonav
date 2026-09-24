@@ -7,9 +7,10 @@ import { ProcedureMapTable } from "@/components/ProcedureMapTable";
 import { DemoDataBadge } from "@/components/DemoDataBadge";
 import { Disclaimer } from "@/components/Disclaimer";
 import { SecondLookAlert } from "@/components/SecondLookAlert";
+import { OverlayImage } from "@/components/OverlayImage";
 import { Button } from "@/components/Button";
 import { analyzeProcedureVideo, ApiError } from "@/lib/api";
-import type { ProcedureSummary } from "@/lib/types";
+import { ANATOMICAL_REGION_LABELS, type ProcedureSummary } from "@/lib/types";
 
 type Status = "idle" | "processing" | "done" | "error";
 
@@ -102,6 +103,47 @@ export default function ProcedureMapPage() {
 
             <ProcedureMapTable entries={summary.procedure_map} />
             <SecondLookAlert count={summary.second_look_count} />
+
+            {summary.tracked_regions.length > 0 && (
+              <div>
+                <h3 className="text-base font-semibold text-[var(--color-foreground)]">
+                  Detected regions
+                </h3>
+                <p className="mt-1 text-sm text-[var(--color-foreground)]/70">
+                  One representative frame per distinct tracked region — this is what the count
+                  above and the second-look alert are based on.
+                </p>
+                <div className="mt-4 grid gap-6 sm:grid-cols-2">
+                  {summary.tracked_regions.map((region) => (
+                    <div key={region.track_id}>
+                      <OverlayImage
+                        src={region.frame_data_url}
+                        alt={`Representative frame for ${region.track_id}, showing the tracked candidate region`}
+                        regions={[
+                          {
+                            id: region.track_id,
+                            bbox: region.bbox,
+                            confidence: region.confidence,
+                            anatomical_region: region.anatomical_region,
+                            second_look_flag: region.second_look_flag,
+                          },
+                        ]}
+                      />
+                      <div className="mt-2 flex items-center justify-between text-sm">
+                        <span className="font-medium text-[var(--color-foreground)]">
+                          {ANATOMICAL_REGION_LABELS[region.anatomical_region]}
+                        </span>
+                        <span className="tabular-nums text-[var(--color-foreground)]/70">
+                          {Math.round(region.confidence * 100)}% confidence
+                          {region.second_look_flag ? " · flagged" : ""}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <Disclaimer />
 
             <Button variant="secondary" onClick={reset}>

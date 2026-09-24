@@ -36,9 +36,19 @@ export interface ProcedureMapEntry {
   distinct_region_count: number;
 }
 
+export interface TrackedRegionPreview {
+  track_id: string;
+  anatomical_region: AnatomicalRegion;
+  confidence: number;
+  second_look_flag: boolean;
+  frame_data_url: string;
+  bbox: BoundingBox;
+}
+
 export interface ProcedureSummary {
   procedure_map: ProcedureMapEntry[];
   second_look_count: number;
+  tracked_regions: TrackedRegionPreview[];
   is_demo_data: boolean;
   disclaimer: string;
 }
