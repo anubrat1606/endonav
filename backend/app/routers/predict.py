@@ -1,32 +1,32 @@
 """Prediction endpoint.
 
-Real inference lives in inference/predict.py, which needs torch/ultralytics — deliberately NOT
-added to backend/requirements.txt (keeps the backend's own venv/CI fast and dependency-light).
-Instead this shells out to the training venv's interpreter when a real checkpoint is present.
+Proxies to inference/server.py — a persistent process (in the training venv, which has
+torch/ultralytics; kept OUT of backend/requirements.txt to keep this service's own venv/CI fast)
+that keeps the model warm in memory. Earlier this shelled out to a fresh subprocess per request,
+which reloads torch + the checkpoint every call (~3.5s measured) — far too slow for the live
+frame-by-frame video use case. Proxying to an already-running server cuts that to the low tens of
+milliseconds once warm.
 
-If the checkpoint or the training venv isn't available (e.g. a fresh clone, or CI, where
-models/*.pt is gitignored — see models/README.md), this falls back to a clearly-labeled demo
-response instead of erroring, per docs/PLAN.md "Demo vs. real output": the frontend's DEMO DATA
-badge exists specifically to make this fallback visible rather than deceptive.
+If the inference server isn't reachable (not started, or no checkpoint loaded — see
+inference/server.py), this falls back to a clearly-labeled demo response instead of erroring, per
+docs/PLAN.md "Demo vs. real output": the frontend's DEMO DATA badge exists specifically to make
+this fallback visible rather than deceptive.
 """
 
-import json
 import logging
-import subprocess
-import tempfile
-from pathlib import Path
+import os
 from uuid import uuid4
 
-from fastapi import APIRouter, UploadFile
+import httpx
+from fastapi import APIRouter, HTTPException, UploadFile
 
+from app.limits import MAX_IMAGE_BYTES
 from app.schemas import AnatomicalRegion, BoundingBox, DetectedRegion, PredictionResult
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
-CHECKPOINT_PATH = REPO_ROOT / "models" / "glenda_binary_yolov8n.pt"
-TRAINING_VENV_PYTHON = REPO_ROOT / "training" / ".venv" / "bin" / "python3"
+INFERENCE_SERVER_URL = os.environ.get("INFERENCE_SERVER_URL", "http://localhost:8001")
 
 
 def _demo_response() -> PredictionResult:
@@ -44,39 +44,29 @@ def _demo_response() -> PredictionResult:
     )
 
 
-def _run_real_inference(image_path: Path) -> PredictionResult | None:
-    if not (CHECKPOINT_PATH.exists() and TRAINING_VENV_PYTHON.exists()):
-        return None
-
+async def _run_real_inference(filename: str, content: bytes) -> PredictionResult | None:
     try:
-        proc = subprocess.run(
-            [
-                str(TRAINING_VENV_PYTHON),
-                "-m",
-                "inference.predict",
-                str(image_path),
-                "--checkpoint",
-                str(CHECKPOINT_PATH),
-                "--json",
-            ],
-            cwd=REPO_ROOT,
-            capture_output=True,
-            text=True,
-            timeout=60,
-            check=True,
-        )
-        return PredictionResult(**json.loads(proc.stdout))
-    except (subprocess.CalledProcessError, subprocess.TimeoutExpired, json.JSONDecodeError) as e:
-        logger.warning("Real inference failed, falling back to demo response: %s", e)
+        async with httpx.AsyncClient(timeout=10) as client:
+            response = await client.post(
+                f"{INFERENCE_SERVER_URL}/infer",
+                files={"image": (filename, content)},
+            )
+        response.raise_for_status()
+        return PredictionResult(**response.json())
+    except (httpx.HTTPError, ValueError) as e:
+        logger.warning("Real inference unavailable, falling back to demo response: %s", e)
         return None
 
 
 @router.post("/predict", response_model=PredictionResult)
 async def predict(image: UploadFile) -> PredictionResult:
-    suffix = Path(image.filename or "upload.jpg").suffix or ".jpg"
-    with tempfile.NamedTemporaryFile(suffix=suffix, delete=True) as tmp:
-        tmp.write(await image.read())
-        tmp.flush()
-        result = _run_real_inference(Path(tmp.name))
+    content = await image.read()
+    if len(content) > MAX_IMAGE_BYTES:
+        raise HTTPException(
+            413,
+            f"Image too large ({len(content) / 1e6:.1f}MB) — "
+            f"limit is {MAX_IMAGE_BYTES / 1e6:.0f}MB",
+        )
 
+    result = await _run_real_inference(image.filename or "upload.jpg", content)
     return result if result is not None else _demo_response()

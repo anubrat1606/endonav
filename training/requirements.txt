@@ -14,3 +14,6 @@ scikit-learn>=1.5
 matplotlib>=3.9
 pytest>=8.3
 ruff>=0.8
+fastapi>=0.115 # inference/server.py — the persistent warm-model service, see its docstring
+uvicorn>=0.34
+python-multipart>=0.0.20

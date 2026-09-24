@@ -12,8 +12,9 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from fastapi import APIRouter, UploadFile
+from fastapi import APIRouter, HTTPException, UploadFile
 
+from app.limits import MAX_VIDEO_BYTES
 from app.schemas import AnatomicalRegion, ProcedureMapEntry, ProcedureSummary
 
 router = APIRouter()
@@ -74,9 +75,17 @@ def _run_real_analysis(video_path: Path) -> ProcedureSummary | None:
 
 @router.post("/procedure-summary", response_model=ProcedureSummary)
 async def analyze_procedure(video: UploadFile) -> ProcedureSummary:
+    content = await video.read()
+    if len(content) > MAX_VIDEO_BYTES:
+        raise HTTPException(
+            413,
+            f"Clip too large ({len(content) / 1e6:.1f}MB) — "
+            f"limit is {MAX_VIDEO_BYTES / 1e6:.0f}MB",
+        )
+
     suffix = Path(video.filename or "clip.mp4").suffix or ".mp4"
     with tempfile.NamedTemporaryFile(suffix=suffix, delete=True) as tmp:
-        tmp.write(await video.read())
+        tmp.write(content)
         tmp.flush()
         result = _run_real_analysis(Path(tmp.name))
 

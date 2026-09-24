@@ -17,14 +17,25 @@ training/ (preprocessing, split, train.py, evaluate.py)
       ↓
 models/ (checkpoint, gitignored)
       ↓
-inference/predict.py (single image)  ──┐
-inference/video.py (frame extraction)  │
-inference/tracking.py (dedup/track)    │
-      ↓                                │
-backend/app (FastAPI, wraps inference) ←┘
+inference/server.py — persistent process, training venv, model loaded ONCE at startup
+  (inference/predict.py + tracking.py + procedure_summary.py underneath)
+      ↓  HTTP, localhost:8001, ~30-90ms/frame once warm
+backend/app (FastAPI, localhost:8000) — proxies /predict to inference/server.py;
+  /procedure-summary still shells out to a subprocess (one call handles a whole
+  clip, so per-call subprocess overhead isn't the bottleneck there the way it
+  was for single-frame /predict)
       ↓
-frontend/ (upload, overlay, procedure map, second-look UI)
+frontend/ (upload, overlay, procedure map, live analysis, second-look UI)
 ```
+
+**Why a persistent inference server and not just a subprocess per request:** the first version of
+`/predict` shelled out to `python -m inference.predict` per call — simple, but every call reloads
+torch and the checkpoint from scratch (~3.5s measured). Fine for a one-off upload, not for the
+live/frame-by-frame video use case, which needs low latency per frame. `inference/server.py` loads
+the model once at startup and stays warm; `backend/app/routers/predict.py` proxies to it over
+HTTP and falls back to demo data if it's unreachable (same pattern as everywhere else). Run it via
+`.claude/launch.json`'s `inference-server` config, or `uvicorn inference.server:app --port 8001`
+from the training venv.
 
 ## API contract (backend/app)
 

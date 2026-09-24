@@ -46,6 +46,14 @@ npm install
 npm run dev
 ```
 
+### Inference server (optional — for real predictions instead of demo data)
+```bash
+python3.12 -m venv training/.venv && source training/.venv/bin/activate
+pip install -r training/requirements.txt
+uvicorn inference.server:app --port 8001
+```
+Needs a trained checkpoint at `models/glenda_binary_yolov8n.pt` (gitignored — see [models/README.md](models/README.md)). Without this running, the app still works end-to-end against clearly-labeled demo data (see [docs/PLAN.md](docs/PLAN.md) "Demo vs. real output").
+
 See [scripts/setup_env.sh](scripts/setup_env.sh) for a one-shot local setup, and [docs/DATASET.md](docs/DATASET.md) for how to obtain GLENDA (licensed, not included in this repo).
 
 ## Medical & Ethical Framing
