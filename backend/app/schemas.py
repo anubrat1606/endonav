@@ -98,3 +98,88 @@ class ModelInfo(BaseModel):
     val_images: int = 54
     test_images: int = 74
     metrics: ModelMetrics | None = None
+
+
+# --- Case workflow (see docs/CASE_WORKFLOW.md for the human-in-the-loop design this enforces) ---
+# AI never talks to a patient directly: a finding is always AI-suggested, doctor-reviewed, and
+# only a doctor-verified finding can ever produce a patient report. This is not a UI nicety - the
+# API shape enforces it (POST /report refuses unless every finding is confirmed/edited/rejected).
+
+
+class ReviewDecision(str, Enum):
+    CONFIRM = "confirm"
+    EDIT = "edit"
+    REJECT = "reject"
+
+
+class CaseCreate(BaseModel):
+    case_label: str = Field(..., min_length=1, max_length=100, description='e.g. "ENDO-002"')
+    patient_label: str = Field(
+        ..., min_length=1, max_length=100, description='De-identified label, e.g. "P-1024"'
+    )
+    procedure: str = Field(..., min_length=1, max_length=200)
+    procedure_date: str = Field(..., description="ISO date, e.g. 2026-09-25")
+
+
+class Finding(BaseModel):
+    id: str
+    case_id: str
+    created_at: str
+    ai_confidence: float
+    ai_bbox: BoundingBox
+    ai_anatomical_region: AnatomicalRegion
+    ai_second_look_flag: bool
+    ai_is_demo_data: bool = Field(
+        False, description="True if no trained checkpoint was loaded when this was created"
+    )
+    frame_data_url: str | None = None
+    review_status: str = Field(..., description="pending | confirm | edit | reject")
+    final_label: str | None = None
+    final_location: str | None = None
+    doctor_note: str | None = None
+    reviewed_at: str | None = None
+
+
+class Case(BaseModel):
+    id: str
+    case_label: str
+    patient_label: str
+    procedure: str
+    procedure_date: str
+    created_at: str
+    report_sent_at: str | None = None
+    followup_next_step: str | None = None
+    followup_due_date: str | None = None
+    followup_status: str = "none"
+
+
+class CaseDetail(Case):
+    findings: list[Finding] = Field(default_factory=list)
+
+
+class FindingReviewRequest(BaseModel):
+    decision: ReviewDecision
+    final_label: str | None = Field(
+        None, description="Required for confirm/edit — the doctor's stated finding"
+    )
+    final_location: str | None = None
+    doctor_note: str | None = None
+
+
+class FollowUpUpdate(BaseModel):
+    next_step: str | None = None
+    due_date: str | None = None
+    status: str = Field("pending", description="pending | completed")
+
+
+class SendReportResult(BaseModel):
+    case_id: str
+    sent_at: str
+    simulated: bool = Field(
+        True,
+        description=(
+            "Always true — no real WhatsApp/SMS integration exists. See docs/CASE_WORKFLOW.md."
+        ),
+    )
+    message_preview: str
+    pdf_url: str

@@ -5,3 +5,4 @@ python-multipart==0.0.20
 ruff==0.8.4
 pytest==8.3.4
 httpx==0.28.1
+fpdf2==2.8.2 # patient report PDF (backend/app/services/report.py) — pure Python, no compiled deps

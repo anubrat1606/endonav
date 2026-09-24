@@ -51,6 +51,9 @@ data/samples/**/*.mp4
 data/samples/**/*.avi
 data/samples/**/*.mov
 
+# --- Case workflow local storage (backend/app/db.py) — never commit case/patient data ---
+backend/data/
+
 # --- OS / editor ---
 .DS_Store
 .idea/
