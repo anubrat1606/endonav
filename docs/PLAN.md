@@ -37,19 +37,19 @@ Binary (lesion vs. no-lesion), not 4-class, because Uterus (8 frames) and Ovary 
 
 ## Day-by-day
 
-### Day 1 — Data + baseline
-- Download GLENDA_MULTICOLOR (annotated subset, ~21MB) and the full dataset in parallel with everything else.
-- Parse COCO-style masks → derive bounding boxes for binary lesion class.
-- Sequence-level (not frame-level) train/val/test split — see docs/DATASET.md leakage note.
-- Train a transfer-learning baseline (see docs/ARCHITECTURE.md for model choice, Apple M4/MPS — no CUDA).
-- Inference script: one image in → prediction + overlay out.
-- **End-of-day goal:** `inference/predict.py path/to/image.jpg` produces a bounding box + confidence on a real GLENDA test image.
+### Day 1 — Data + baseline ✅ done (2026-09-24)
+- ~~Download GLENDA_MULTICOLOR (annotated subset, ~21MB) and the full dataset in parallel with everything else.~~ Downloaded `Glenda_v1.5_classes.zip` (373 images/628 annotations) — see docs/DATASET.md for real structure (no-pathology 867MB set not pulled yet).
+- ~~Parse COCO-style masks → derive bounding boxes for binary lesion class.~~ `coco.json` already had pixel bboxes, no mask-parsing needed — see `training/prepare_dataset.py`.
+- ~~Sequence-level (not frame-level) train/val/test split~~ → turned out to need **case-level** split (54/102 cases span multiple videos) — see docs/DATASET.md.
+- ~~Train a transfer-learning baseline~~ YOLOv8n fine-tuned, 30 epochs, MPS backend, ~10 min wall-clock.
+- ~~Inference script: one image in → prediction + overlay out.~~ `inference/predict.py`, verified on a real held-out test image.
+- **Real test-set metrics:** mAP@0.5 0.222, recall 0.279, precision 0.382 — see docs/EVALUATION.md and models/README.md. In line with published literature on this dataset.
 
-### Day 2 — Visualization + backend/frontend integration
-- Wrap `predict.py` behind the FastAPI `/predict` endpoint (backend already scaffolded, see backend/).
-- Frontend: wire the real upload → inference → overlay flow (design already scaffolded, see frontend/).
-- Evaluate on the held-out sequence-level test split; record real precision/recall/IoU numbers in docs/ARCHITECTURE.md or a new docs/EVALUATION.md — no invented numbers.
-- **End-of-day goal:** a user can upload a real image in the running app and see a real AI-highlighted result.
+### Day 2 — Visualization + backend/frontend integration (backend wiring done early, rest still open)
+- ~~Wrap `predict.py` behind the FastAPI `/predict` endpoint~~ done — `backend/app/routers/predict.py` shells out to the real model when `models/glenda_binary_yolov8n.pt` exists, falls back to the labeled demo stub otherwise (so CI and fresh clones without the checkpoint stay green). Verified end-to-end via curl with `is_demo_data: false` and real detections.
+- Frontend: wire the real upload → inference → overlay flow in the browser (design + API call already built, needs a live click-through verification — file-upload can't be scripted from an automated browser for security reasons, so this needs a manual check).
+- ~~Evaluate on the held-out sequence-level test split~~ done → docs/EVALUATION.md, honest numbers, limitations stated (no true-negative examples yet, small test set).
+- **End-of-day goal:** a user can upload a real image in the running app and see a real AI-highlighted result. *(Backend side confirmed; do a manual click-through in the actual browser to confirm the frontend side.)*
 
 ### Day 3 — Differentiator (tracking + procedure map)
 - `inference/video.py`: frame extraction from a short demo clip.

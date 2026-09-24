@@ -27,10 +27,12 @@ build/
 !.env.example
 
 # --- ML artifacts (never commit large binaries) ---
-models/*.pt
-models/*.pth
-models/*.onnx
-models/*.ckpt
+# Any stray *.pt anywhere (e.g. Ultralytics downloading a pretrained checkpoint to cwd) —
+# not just under models/, since it's easy to accidentally run training from the repo root.
+*.pt
+*.pth
+*.onnx
+*.ckpt
 *.weights
 runs/
 wandb/

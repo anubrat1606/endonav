@@ -15,26 +15,26 @@ Backend API, frontend UI, integration, demo polish. Lives in `backend/`, `fronte
 
 ## Day 1 — Data + baseline
 
-**Track A**
-- [ ] Download & verify GLENDA (both variants), confirm docs/DATASET.md's open questions, update the doc with real findings
-- [ ] Parse COCO masks → bounding boxes for binary lesion class
-- [ ] Sequence-level train/val/test split script (`training/config.yaml` + split logic)
-- [ ] Train baseline binary detector; save checkpoint to `models/` (gitignored) with a README noting exact training command/config used
-- [ ] `inference/predict.py`: single image in → box + confidence out
+**Track A** — all done 2026-09-24, see docs/PLAN.md Day 1 and models/README.md for details
+- [x] Download & verify GLENDA (both variants), confirm docs/DATASET.md's open questions, update the doc with real findings — downloaded the annotated subset; the 867MB no-pathology set intentionally deferred, noted as a limitation
+- [x] Parse COCO masks → bounding boxes for binary lesion class — `coco.json` already had bboxes, see `training/prepare_dataset.py`
+- [x] Sequence-level train/val/test split script — turned out to need case-level (not just video-level) grouping, see docs/DATASET.md
+- [x] Train baseline binary detector; save checkpoint to `models/` with a README — `models/glenda_binary_yolov8n.pt`, documented in `models/README.md`
+- [x] `inference/predict.py`: single image in → box + confidence out — verified on a real held-out test image
 
 **Track B**
 - [ ] `ui-ux-pro-max` design pass: confirm/extend the scaffolded design system (see frontend/DESIGN.md once generated)
-- [ ] Backend: flesh out `/predict` endpoint contract (request/response schema) against what Track A's `predict.py` will actually return — **sync point: agree on the JSON shape before Track A finalizes predict.py's return type**
-- [ ] Frontend: landing page + upload screen wired to backend with mock data (labeled `DEMO DATA` per docs/PLAN.md)
-- [ ] CI green on both backend and frontend from a clean clone
+- [x] Backend: flesh out `/predict` endpoint contract (request/response schema) against what Track A's `predict.py` will actually return — done, `backend/app/schemas.py`; Track A's real output already matches it (verified end-to-end)
+- [ ] Frontend: landing page + upload screen wired to backend with mock data (labeled `DEMO DATA` per docs/PLAN.md) — built; still needs a manual click-through in an actual browser to confirm file upload works (can't be scripted from an automated browser for security reasons)
+- [x] CI green on both backend and frontend from a clean clone
 
-**End of Day 1 sync:** Track A's `predict.py` output shape matches what Track B's `/predict` endpoint expects. If not, whoever notices first opens an issue immediately rather than working around it.
+**End of Day 1 sync:** done early — Track A's `predict.py` output shape matches Track B's `/predict` endpoint exactly, confirmed via a live curl request returning `is_demo_data: false` with real detections.
 
 ## Day 2 — Visualization + integration
 
-**Track A**
-- [ ] Wire real `predict.py` into backend's `/predict` (pair with Track B or hand off via a clean function signature)
-- [ ] Run evaluation on the held-out sequence-level test split; write real precision/recall/IoU into `docs/EVALUATION.md` (create it, no invented numbers)
+**Track A** — largely pulled forward into Day 1, see above
+- [x] Wire real `predict.py` into backend's `/predict` — done (with graceful fallback to demo data when no checkpoint is present, e.g. CI/fresh clones — see `backend/app/routers/predict.py`)
+- [x] Run evaluation on the held-out sequence-level test split; write real precision/recall/IoU into `docs/EVALUATION.md` (create it, no invented numbers) — done
 - [ ] If time allows: secondary class-level output (Peritoneum/DIE/"other") as a lower-confidence stretch signal
 
 **Track B**

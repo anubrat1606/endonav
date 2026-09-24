@@ -1,0 +1,28 @@
+name: ml-lint
+
+# Lint-only, deliberately not installing torch/ultralytics (see docs/ARCHITECTURE.md) — that
+# would make every PR touching training/ or inference/ wait on a multi-GB install. Actual
+# training/inference runs are verified locally and documented in models/README.md, not in CI.
+
+on:
+  pull_request:
+    paths:
+      - "training/**"
+      - "inference/**"
+      - ".github/workflows/ml-lint.yml"
+  push:
+    branches: [main]
+    paths:
+      - "training/**"
+      - "inference/**"
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install ruff
+      - run: ruff check training/ inference/
