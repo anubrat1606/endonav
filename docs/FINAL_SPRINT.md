@@ -20,7 +20,7 @@ Everything below is real, tested, and pushed to `main` — not aspirational:
 | Piece | Status |
 |---|---|
 | Dataset (GLENDA, case-level split) | ✅ done, `docs/DATASET.md` |
-| Baseline model trained + evaluated | ✅ done, real metrics in `docs/EVALUATION.md` (mAP@0.5 0.222, recall 0.279 — in line with published work) |
+| Baseline model trained + evaluated | ✅ done, real metrics in `docs/EVALUATION.md` (current GLENDA+ENID model: mAP@0.5 0.244, recall 0.297 — in line with published work; the older GLENDA-only model was 0.222 / 0.279) |
 | `/predict` (single image) | ✅ wired end-to-end, verified live in browser |
 | `/procedure-summary` (video → tracking → map) | ✅ wired end-to-end, verified live in browser |
 | Frontend (landing, analyze, procedure map) | ✅ built, real upload flows, visual evidence (boxes on real frames) shown for both single images and tracked regions |
@@ -28,7 +28,7 @@ Everything below is real, tested, and pushed to `main` — not aspirational:
 | Pitch deck | ❌ not started |
 | Fallback demo recording | ❌ not started |
 | Full rehearsal | ❌ not done |
-| Mobile/responsive check | ❌ not done |
+| Mobile/responsive check | 🟡 partial — no horizontal overflow at 375px on all four pages (checked by Rishika, frontend only, no backend); header nav wraps to two lines; result screens not checked on mobile |
 | Judge Q&A prep | ❌ not done |
 
 The hard engineering work is done. What's left is presentation, verification, and risk mitigation — the stuff that actually determines how tomorrow goes.
@@ -77,12 +77,16 @@ Split by what each of you has been doing, not by rigid track — adjust between 
 
 **P0 (must do tonight, once onboarded):**
 - [ ] `git clone`, run `./scripts/setup_env.sh`, confirm you can get the app running locally end-to-end. If anything in setup breaks for you, that's a real bug — open a PR fixing the docs/script, don't just work around it silently.
-- [ ] Read `CONTRIBUTING.md` and `frontend/DESIGN.md` once, fully.
+  - **Status (Rishika, 2026-09-24): partial, backend BLOCKED.** Cloned; frontend `npm install` / `npm run lint` / `npm run build` all pass on Windows. The backend could **not** be set up on this machine: `setup_env.sh` is bash-only and `python3.12` isn't on PATH on Windows, so I used `uv` to get Python 3.12 — but Windows Application Control on this (managed) machine blocks every venv `python.exe` ("An Application Control policy has blocked this file"), so `ruff`, `pytest`, the backend, and the inference server were **not run**. Nothing was worked around. Still needs: someone with an unrestricted machine to confirm the backend setup path, or an IT allow-rule. `setup_env.sh` itself is untested on Windows/Git Bash.
+- [x] Read `CONTRIBUTING.md` and `frontend/DESIGN.md` once, fully.
 - [ ] Own the pitch deck structure (`docs/PLAN.md` §33 has the slide-by-slide outline: problem → existing limitation → existing AI → our gap → solution → demo → architecture → evaluation → limitations → future). Pull the honest content from `docs/RESEARCH.md`, `docs/EVALUATION.md`, and `docs/PLAN.md` rather than writing new claims — if something isn't in those docs, it's not verified, don't put it in the deck.
+  - **Status: outline only — the deck itself is NOT built.** `docs/PITCH_OUTLINE.md` (PR #1) has slide-by-slide content for slides 2–10, all cited to repo docs, plus a numbers cheat-sheet. Slide 1 (problem) has **no** prevalence/diagnostic-delay stats because none exist in our docs — needs a sourced citation. Slides 3–4 may change after the literature re-check.
 - [ ] UI final pass: click through as a first-time user would, note anything confusing or rough. Small copy/spacing fixes → your own PR; anything structural → flag to @anubrat1606 first.
+  - **Status: partial (PR #2).** Fixed: backend error messages now shown instead of bare status codes, dropped wrong-type/empty files rejected inline, stale "GLENDA dataset" copy, stale `/live` boxes on seek. Verified in the browser against a mock that returns errors only. **Not done:** a real click-through of `/analyze`, `/procedure-map`, `/live` against the live backend + model (blocked, see above). Structural note for review: at 375px the header nav wraps to two lines. Backend note: `/predict` silently falls back to a labeled DEMO result if inference errors on a bad/non-image file — see PR #2.
 
 **P1 (do if time allows):**
 - [ ] Prepare 2–3 likely judge questions and honest answers (e.g. "why isn't this real-time," "how accurate is it," "is this validated" — the honest answers are already in `docs/PLAN.md` and `docs/RESEARCH.md`, practice saying them out loud)
+  - **Status: drafted, not rehearsed.** `docs/JUDGE_QA.md` (PR #1) has 14 questions with honest answers cited to repo docs. Not yet practised out loud.
 
 ### Both of you — before the event
 
