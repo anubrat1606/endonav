@@ -14,6 +14,7 @@ Usage:
 import argparse
 import base64
 import json
+import sys
 import tempfile
 from pathlib import Path
 
@@ -69,7 +70,16 @@ def main() -> None:
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
 
-    result = analyze_video(args.video_path, args.checkpoint, args.fps)
+    try:
+        result = analyze_video(args.video_path, args.checkpoint, args.fps)
+    except ValueError as e:
+        # Bad/corrupt input (e.g. extract_frames couldn't open the file) — exit code 2 lets the
+        # caller (backend/app/routers/procedure_summary.py) tell this apart from an
+        # infra-unavailable failure and surface it as a real error instead of a demo fallback.
+        # Same distinction backend/app/routers/predict.py already makes for /predict.
+        print(str(e), file=sys.stderr)
+        raise SystemExit(2) from e
+
     print(json.dumps(result) if args.json else result)
 
 
