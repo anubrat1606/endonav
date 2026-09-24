@@ -5,11 +5,10 @@ name: ml-lint
 # training/inference runs are verified locally and documented in models/README.md, not in CI.
 
 on:
-  pull_request:
-    paths:
-      - "training/**"
-      - "inference/**"
-      - ".github/workflows/ml-lint.yml"
+  # No path filter on pull_request - "lint" is a required status check on main; a path-filtered
+  # check that never runs on an unrelated PR blocks merge forever instead of reporting anything.
+  # See backend-ci.yml for the same fix and why. Cheap enough (ruff only) to just always run.
+  pull_request: {}
   push:
     branches: [main]
     paths:

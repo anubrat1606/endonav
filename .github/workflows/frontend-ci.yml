@@ -1,10 +1,10 @@
 name: frontend-ci
 
 on:
-  pull_request:
-    paths:
-      - "frontend/**"
-      - ".github/workflows/frontend-ci.yml"
+  # No path filter on pull_request - "build" is a required status check on main; a path-filtered
+  # check that never runs on an unrelated PR blocks merge forever instead of reporting anything.
+  # See backend-ci.yml for the same fix and why.
+  pull_request: {}
   push:
     branches: [main]
     paths:

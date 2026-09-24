@@ -1,12 +1,12 @@
 name: backend-ci
 
 on:
-  pull_request:
-    paths:
-      - "backend/**"
-      - "inference/**"
-      - "training/**"
-      - ".github/workflows/backend-ci.yml"
+  # No path filter on pull_request: "test" is a required status check on main (see branch
+  # protection), and a path-filtered check that never runs on an unrelated PR (e.g. frontend-only)
+  # blocks merge forever rather than reporting anything - found when this happened for real on
+  # PR #2. push (direct to main, e.g. an admin-authored commit) stays path-filtered since nothing
+  # there depends on this context existing.
+  pull_request: {}
   push:
     branches: [main]
     paths:
