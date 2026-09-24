@@ -46,7 +46,7 @@ export default function ProcedureMapPage() {
       <h1 className="text-2xl font-semibold text-[var(--color-foreground)] sm:text-3xl">
         Procedure map
       </h1>
-      <p className="mt-2 max-w-2xl text-[var(--color-foreground)]/70">
+      <p className="mt-2 max-w-2xl text-[var(--color-foreground-muted)]">
         Upload a short laparoscopic clip. EndoNav extracts frames, tracks candidate regions
         across them, and deduplicates repeat detections of the same region into a
         procedure-level map — this is offline analysis, not a live feed.
@@ -75,7 +75,7 @@ export default function ProcedureMapPage() {
             <p className="font-medium text-[var(--color-foreground)]">
               Extracting frames and tracking candidate regions…
             </p>
-            <p className="text-sm text-[var(--color-foreground)]/70">
+            <p className="text-sm text-[var(--color-foreground-muted)]">
               This can take a little while for longer clips. Offline analysis, not real-time.
             </p>
           </div>
@@ -109,7 +109,7 @@ export default function ProcedureMapPage() {
                 <h3 className="text-base font-semibold text-[var(--color-foreground)]">
                   Detected regions
                 </h3>
-                <p className="mt-1 text-sm text-[var(--color-foreground)]/70">
+                <p className="mt-1 text-sm text-[var(--color-foreground-muted)]">
                   One representative frame per distinct tracked region — this is what the count
                   above and the second-look alert are based on.
                 </p>
@@ -133,7 +133,7 @@ export default function ProcedureMapPage() {
                         <span className="font-medium text-[var(--color-foreground)]">
                           {ANATOMICAL_REGION_LABELS[region.anatomical_region]}
                         </span>
-                        <span className="tabular-nums text-[var(--color-foreground)]/70">
+                        <span className="tabular-nums text-[var(--color-foreground-muted)]">
                           {Math.round(region.confidence * 100)}% confidence
                           {region.second_look_flag ? " · flagged" : ""}
                         </span>

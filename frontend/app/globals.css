@@ -1,34 +1,45 @@
 @import "tailwindcss";
 
 /*
- * Design tokens from the ui-ux-pro-max "Accessible & Ethical" clinical design system
- * (see frontend/DESIGN.md). Calm cyan + health green, WCAG-AAA target.
+ * Design tokens — "Clinical Research" system (see frontend/DESIGN.md).
+ * Deep teal/slate on a warm paper background, deliberately muted rather than bright/neon —
+ * reads as a research institution's internal tool, not a generic SaaS/AI product.
  */
 :root {
-  --color-primary: #0891b2;
+  --color-primary: #0e5c56;
   --color-on-primary: #ffffff;
-  --color-secondary: #22d3ee;
-  --color-accent: #059669;
-  --color-background: #ffffff;
-  --color-foreground: #164e63;
-  --color-muted: #ecfeff;
-  --color-border: #a5f3fc;
-  --color-destructive: #dc2626;
-  --color-ring: #0891b2;
+  --color-secondary: #2a8c7f;
+  --color-accent: #4b7f52;
+  --color-on-accent: #ffffff;
+  --color-background: #faf9f6;
+  --color-foreground: #1e2523;
+  --color-foreground-muted: #5b6461;
+  --color-card: #ffffff;
+  --color-muted: #f1efe9;
+  --color-border: #e3e0d7;
+  --color-border-strong: #c9c5b8;
+  --color-destructive: #b3261e;
+  --color-ring: #0e5c56;
+  --shadow-card: 0 1px 2px rgba(30, 37, 34, 0.04), 0 4px 16px -4px rgba(30, 37, 34, 0.08);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-primary: #22d3ee;
-    --color-on-primary: #082f36;
-    --color-secondary: #67e8f9;
-    --color-accent: #34d399;
-    --color-background: #0b1720;
-    --color-foreground: #e6fbff;
-    --color-muted: #102532;
-    --color-border: #164e63;
-    --color-destructive: #f87171;
-    --color-ring: #22d3ee;
+    --color-primary: #4fbdb0;
+    --color-on-primary: #0b2321;
+    --color-secondary: #7fd4c6;
+    --color-accent: #7fb88f;
+    --color-on-accent: #0b2115;
+    --color-background: #14181a;
+    --color-foreground: #ede9e3;
+    --color-foreground-muted: #a3aaa6;
+    --color-card: #1b2022;
+    --color-muted: #1f2628;
+    --color-border: #2c3436;
+    --color-border-strong: #3c4547;
+    --color-destructive: #f2726a;
+    --color-ring: #4fbdb0;
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.2), 0 8px 24px -8px rgba(0, 0, 0, 0.5);
   }
 }
 
@@ -36,20 +47,30 @@
   --color-background: var(--color-background);
   --color-foreground: var(--color-foreground);
   --font-sans: var(--font-body);
-  --font-heading: var(--font-heading);
+  --font-serif: var(--font-heading);
 }
 
 body {
   background: var(--color-background);
   color: var(--color-foreground);
   font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  font-feature-settings: "cv11", "ss01";
 }
 
 h1,
 h2,
 h3,
 h4 {
-  font-family: var(--font-heading), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-heading), Georgia, serif;
+  letter-spacing: -0.01em;
+}
+
+/* A subtle fixed-position texture: a single hairline rule under the header, and a faint dotted
+   grid in hero sections — see components using .bg-grid. Cheap, not decorative-only: it gives
+   the flat background a sense of material/precision appropriate to a clinical tool. */
+.bg-grid {
+  background-image: radial-gradient(circle, var(--color-border-strong) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -49,7 +49,7 @@ export default function AnalyzePage() {
       <h1 className="text-2xl font-semibold text-[var(--color-foreground)] sm:text-3xl">
         Analyze an image
       </h1>
-      <p className="mt-2 max-w-2xl text-[var(--color-foreground)]/70">
+      <p className="mt-2 max-w-2xl text-[var(--color-foreground-muted)]">
         Upload a single laparoscopic frame. EndoNav will highlight candidate suspicious regions
         for review — this is offline, near-instant analysis of a still image, not a live feed.
       </p>
@@ -68,7 +68,7 @@ export default function AnalyzePage() {
               aria-hidden="true"
             />
             <p className="font-medium text-[var(--color-foreground)]">Analyzing image…</p>
-            <p className="text-sm text-[var(--color-foreground)]/70">
+            <p className="text-sm text-[var(--color-foreground-muted)]">
               Running candidate-region detection. This is not a diagnosis.
             </p>
           </div>
@@ -110,14 +110,14 @@ export default function AnalyzePage() {
                     <span className="font-medium text-[var(--color-foreground)]">
                       {ANATOMICAL_REGION_LABELS[region.anatomical_region]}
                     </span>
-                    <span className="tabular-nums text-sm text-[var(--color-foreground)]/70">
+                    <span className="tabular-nums text-sm text-[var(--color-foreground-muted)]">
                       {Math.round(region.confidence * 100)}% confidence
                     </span>
                   </div>
                 </div>
               ))}
               {result.regions.length === 0 && (
-                <p className="text-sm text-[var(--color-foreground)]/70">
+                <p className="text-sm text-[var(--color-foreground-muted)]">
                   No candidate regions detected in this image.
                 </p>
               )}

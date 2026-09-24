@@ -55,7 +55,7 @@ export function UploadDropzone({
         <UploadCloud className="h-10 w-10 text-[var(--color-primary)]" aria-hidden="true" />
         <div>
           <p className="font-medium text-[var(--color-foreground)]">{label}</p>
-          <p className="mt-1 text-sm text-[var(--color-foreground)]/70">{hint}</p>
+          <p className="mt-1 text-sm text-[var(--color-foreground-muted)]">{hint}</p>
         </div>
         <input
           ref={inputRef}

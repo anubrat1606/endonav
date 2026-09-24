@@ -1,4 +1,4 @@
-import type { PredictionResult, ProcedureSummary } from "./types";
+import type { ModelInfo, PredictionResult, ProcedureSummary } from "./types";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
 
@@ -54,4 +54,17 @@ export async function analyzeProcedureVideo(file: File): Promise<ProcedureSummar
   }
 
   return (await response.json()) as ProcedureSummary;
+}
+
+/**
+ * Real model status + evaluation metrics (see backend/app/routers/model_info.py) — used for the
+ * header status pill and the landing page's evaluation section. Never falls back to a fake
+ * value: if this fails, callers should hide the UI it feeds rather than show a guess.
+ */
+export async function getModelInfo(): Promise<ModelInfo> {
+  const response = await fetch(`${API_BASE_URL}/model-info`);
+  if (!response.ok) {
+    throw new ApiError(`Model info request failed (${response.status})`);
+  }
+  return (await response.json()) as ModelInfo;
 }

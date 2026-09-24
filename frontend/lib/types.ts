@@ -53,6 +53,26 @@ export interface ProcedureSummary {
   disclaimer: string;
 }
 
+export interface ModelMetrics {
+  precision: number;
+  recall: number;
+  map_50: number;
+  map_50_95: number;
+  test_images: number;
+  test_instances: number;
+}
+
+export interface ModelInfo {
+  is_model_loaded: boolean;
+  checkpoint_name: string | null;
+  task: string;
+  dataset: string;
+  train_images: number;
+  val_images: number;
+  test_images: number;
+  metrics: ModelMetrics | null;
+}
+
 export const ANATOMICAL_REGION_LABELS: Record<AnatomicalRegion, string> = {
   peritoneum: "Peritoneum",
   left_ovary: "Left ovary",

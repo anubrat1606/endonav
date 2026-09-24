@@ -13,7 +13,7 @@ export function SecondLookAlert({ count }: { count: number }) {
         <p className="font-semibold text-[var(--color-foreground)]">
           Second-look alert — {count} {count === 1 ? "region" : "regions"} flagged
         </p>
-        <p className="mt-0.5 text-sm text-[var(--color-foreground)]/70">
+        <p className="mt-0.5 text-sm text-[var(--color-foreground-muted)]">
           These candidate regions were flagged as worth a closer look. This is not a finding —
           it requires clinician review.
         </p>

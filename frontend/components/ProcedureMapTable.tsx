@@ -6,7 +6,7 @@ export function ProcedureMapTable({ entries }: { entries: ProcedureMapEntry[] })
 
   if (entries.length === 0) {
     return (
-      <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-muted)] px-4 py-6 text-center text-sm text-[var(--color-foreground)]/70">
+      <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-muted)] px-4 py-6 text-center text-sm text-[var(--color-foreground-muted)]">
         No candidate regions were tracked in this clip.
       </div>
     );
