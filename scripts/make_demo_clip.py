@@ -38,7 +38,11 @@ def make_synthetic_clip(
         raise ValueError(f"Could not read source image: {source_image}")
     h, w = img.shape[:2]
 
-    fourcc = cv2.VideoWriter_fourcc(*"mp4v")
+    # avc1 (H.264), not mp4v (MPEG-4 Part 2) — mp4v encodes fine but isn't decodable by browsers,
+    # which silently breaks any <video> playback (found by testing the live-analysis page: Chrome
+    # threw "NotSupportedError: no supported sources" on an mp4v file). avc1 opens directly via
+    # OpenCV's ffmpeg backend on this machine, no fallback warning, and produces real h264.
+    fourcc = cv2.VideoWriter_fourcc(*"avc1")
     writer = cv2.VideoWriter(str(out_path), fourcc, fps, (w, h))
 
     rng = np.random.default_rng(seed=42)

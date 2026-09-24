@@ -7,6 +7,7 @@ import { ModelStatusPill } from "@/components/ModelStatusPill";
 const NAV_ITEMS = [
   { href: "/analyze", label: "Analyze" },
   { href: "/procedure-map", label: "Procedure map" },
+  { href: "/live", label: "Live analysis" },
 ];
 
 export function Header() {
