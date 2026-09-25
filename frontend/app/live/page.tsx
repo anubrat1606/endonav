@@ -18,6 +18,7 @@ export default function LivePage() {
   const [latencyMs, setLatencyMs] = useState<number | null>(null);
   const [frameCount, setFrameCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [videoError, setVideoError] = useState<string | null>(null);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -82,6 +83,7 @@ export default function LivePage() {
     setRegions([]);
     setFrameCount(0);
     setError(null);
+    setVideoError(null);
   }
 
   function reset() {
@@ -92,6 +94,7 @@ export default function LivePage() {
     setFrameCount(0);
     setLatencyMs(null);
     setError(null);
+    setVideoError(null);
     setIsDemo(false);
   }
 
@@ -145,9 +148,22 @@ export default function LivePage() {
                 onPlay={() => setIsPlaying(true)}
                 onPause={() => setIsPlaying(false)}
                 onEnded={() => setIsPlaying(false)}
+                onError={() =>
+                  setVideoError(
+                    "This browser can't play this video file — the format or codec isn't supported. " +
+                      "Try an MP4 encoded with H.264 (avc1); HEVC clips are not browser-playable."
+                  )
+                }
                 controls
                 playsInline
               />
+              {videoError && (
+                <div className="absolute inset-0 flex items-center justify-center bg-black/80 px-6 text-center">
+                  <p role="alert" className="text-sm text-white">
+                    {videoError}
+                  </p>
+                </div>
+              )}
               <div className="pointer-events-none absolute inset-0" aria-hidden="true">
                 {regions.map((region) => {
                   const left = region.bbox.x_min * 100;
@@ -217,7 +233,17 @@ export default function LivePage() {
             <div className="flex items-center gap-3">
               <button
                 type="button"
-                onClick={() => (isPlaying ? videoRef.current?.pause() : videoRef.current?.play())}
+                onClick={() => {
+                  if (isPlaying) {
+                    videoRef.current?.pause();
+                    return;
+                  }
+                  // play() returns a promise that rejects (unhandled, otherwise) when the
+                  // browser can't decode this source — surface it via onError's state instead
+                  // of letting it crash out as an unhandled rejection.
+                  videoRef.current?.play().catch(() => {});
+                }}
+                disabled={!!videoError}
                 className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-[var(--color-border-strong)] bg-[var(--color-card)] px-4 py-2 text-sm font-medium text-[var(--color-foreground)] hover:bg-[var(--color-muted)]"
               >
                 {isPlaying ? (
