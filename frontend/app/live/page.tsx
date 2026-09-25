@@ -1,14 +1,25 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Play, Pause, RotateCcw, Zap } from "lucide-react";
+import { Play, Pause, RotateCcw, Stethoscope, Zap } from "lucide-react";
 import { UploadDropzone } from "@/components/UploadDropzone";
 import { Disclaimer } from "@/components/Disclaimer";
 import { DemoDataBadge } from "@/components/DemoDataBadge";
+import { ReviewHandoffBanner, useReviewHandoff } from "@/components/ReviewHandoff";
 import { predictImage, ApiError } from "@/lib/api";
 import { ANATOMICAL_REGION_LABELS, type DetectedRegion } from "@/lib/types";
 
 const SAMPLE_INTERVAL_MS = 400;
+// Live samples a frame every 400ms, so one case per frame would flood the review queue. Keep the
+// few strongest frames (spread across the clip) and open a single review case per session.
+const MAX_REVIEW_FRAMES = 4;
+const FRAME_SPACING_S = 2;
+
+interface ReviewFrame {
+  blob: Blob;
+  score: number;
+  at: number;
+}
 
 export default function LivePage() {
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
@@ -18,11 +29,35 @@ export default function LivePage() {
   const [latencyMs, setLatencyMs] = useState<number | null>(null);
   const [frameCount, setFrameCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [videoError, setVideoError] = useState<string | null>(null);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const busyRef = useRef(false);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const reviewFramesRef = useRef<ReviewFrame[]>([]);
+  const handedOffRef = useRef(false);
+  const [reviewFrameCount, setReviewFrameCount] = useState(0);
+  const handoff = useReviewHandoff("live");
+
+  const keepForReview = useCallback((blob: Blob, score: number, at: number) => {
+    const frames = reviewFramesRef.current;
+    const near = frames.findIndex((f) => Math.abs(f.at - at) < FRAME_SPACING_S);
+    if (near >= 0) {
+      if (frames[near].score >= score) return;
+      frames.splice(near, 1);
+    }
+    frames.push({ blob, score, at });
+    frames.sort((a, b) => b.score - a.score);
+    frames.length = Math.min(frames.length, MAX_REVIEW_FRAMES);
+    setReviewFrameCount(frames.length);
+  }, []);
+
+  const sendSessionToReview = useCallback(() => {
+    if (handedOffRef.current || reviewFramesRef.current.length === 0) return;
+    handedOffRef.current = true;
+    handoff.send(reviewFramesRef.current.map((f) => f.blob));
+  }, [handoff]);
 
   const captureAndSend = useCallback(async () => {
     const video = videoRef.current;
@@ -51,6 +86,9 @@ export default function LivePage() {
           const frameFile = new File([blob], "frame.jpg", { type: "image/jpeg" });
           const result = await predictImage(frameFile);
           setRegions(result.regions);
+          if (result.regions.length > 0) {
+            keepForReview(blob, Math.max(...result.regions.map((r) => r.confidence)), video.currentTime);
+          }
           setIsDemo(result.is_demo_data);
           setLatencyMs(Math.round(performance.now() - start));
           setFrameCount((n) => n + 1);
@@ -64,7 +102,7 @@ export default function LivePage() {
       "image/jpeg",
       0.85
     );
-  }, []);
+  }, [keepForReview]);
 
   useEffect(() => {
     if (isPlaying) {
@@ -77,14 +115,24 @@ export default function LivePage() {
     };
   }, [isPlaying, captureAndSend]);
 
+  function clearReviewSession() {
+    reviewFramesRef.current = [];
+    handedOffRef.current = false;
+    setReviewFrameCount(0);
+    handoff.reset();
+  }
+
   function handleFile(file: File) {
+    clearReviewSession();
     setVideoUrl(URL.createObjectURL(file));
     setRegions([]);
     setFrameCount(0);
     setError(null);
+    setVideoError(null);
   }
 
   function reset() {
+    clearReviewSession();
     if (videoUrl) URL.revokeObjectURL(videoUrl);
     setVideoUrl(null);
     setIsPlaying(false);
@@ -92,6 +140,7 @@ export default function LivePage() {
     setFrameCount(0);
     setLatencyMs(null);
     setError(null);
+    setVideoError(null);
     setIsDemo(false);
   }
 
@@ -144,10 +193,26 @@ export default function LivePage() {
                 onSeeking={() => setRegions([])}
                 onPlay={() => setIsPlaying(true)}
                 onPause={() => setIsPlaying(false)}
-                onEnded={() => setIsPlaying(false)}
+                onEnded={() => {
+                  setIsPlaying(false);
+                  sendSessionToReview();
+                }}
+                onError={() =>
+                  setVideoError(
+                    "This browser can't play this video file — the format or codec isn't supported. " +
+                      "Try an MP4 encoded with H.264 (avc1); HEVC clips are not browser-playable."
+                  )
+                }
                 controls
                 playsInline
               />
+              {videoError && (
+                <div className="absolute inset-0 flex items-center justify-center bg-black/80 px-6 text-center">
+                  <p role="alert" className="text-sm text-white">
+                    {videoError}
+                  </p>
+                </div>
+              )}
               <div className="pointer-events-none absolute inset-0" aria-hidden="true">
                 {regions.map((region) => {
                   const left = region.bbox.x_min * 100;
@@ -217,7 +282,17 @@ export default function LivePage() {
             <div className="flex items-center gap-3">
               <button
                 type="button"
-                onClick={() => (isPlaying ? videoRef.current?.pause() : videoRef.current?.play())}
+                onClick={() => {
+                  if (isPlaying) {
+                    videoRef.current?.pause();
+                    return;
+                  }
+                  // play() returns a promise that rejects (unhandled, otherwise) when the
+                  // browser can't decode this source — surface it via onError's state instead
+                  // of letting it crash out as an unhandled rejection.
+                  videoRef.current?.play().catch(() => {});
+                }}
+                disabled={!!videoError}
                 className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-[var(--color-border-strong)] bg-[var(--color-card)] px-4 py-2 text-sm font-medium text-[var(--color-foreground)] hover:bg-[var(--color-muted)]"
               >
                 {isPlaying ? (
@@ -235,7 +310,19 @@ export default function LivePage() {
                 <RotateCcw className="h-4 w-4" aria-hidden="true" />
                 Choose another clip
               </button>
+              {!isPlaying && reviewFrameCount > 0 && handoff.state.status === "idle" && (
+                <button
+                  type="button"
+                  onClick={sendSessionToReview}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-[var(--color-primary)] px-4 py-2 text-sm font-medium text-[var(--color-on-primary)] hover:brightness-110"
+                >
+                  <Stethoscope className="h-4 w-4" aria-hidden="true" />
+                  Send {reviewFrameCount} key frame{reviewFrameCount === 1 ? "" : "s"} to surgeon review
+                </button>
+              )}
             </div>
+
+            <ReviewHandoffBanner state={handoff.state} onRetry={handoff.retry} />
 
             <Disclaimer />
           </div>

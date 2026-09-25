@@ -174,3 +174,18 @@ export async function updateFollowup(caseId: string, input: FollowUpInput): Prom
     body: JSON.stringify(input),
   });
 }
+
+export type AnalysisSource = "analyze" | "procedure-map" | "live";
+
+/**
+ * Hands an analysis run to surgeon review: the backend opens a case and re-runs the real model
+ * on these frames, attaching every detection as a *pending* finding (POST /cases/from-analysis).
+ * Frames, not findings, are sent on purpose — the client can't inject results the model didn't
+ * produce.
+ */
+export async function handOffToReview(source: AnalysisSource, frames: Blob[]): Promise<CaseDetail> {
+  const formData = new FormData();
+  formData.append("source", source);
+  frames.forEach((frame, i) => formData.append("images", frame, `frame-${i}.jpg`));
+  return apiFetch<CaseDetail>("/cases/from-analysis", { method: "POST", body: formData });
+}

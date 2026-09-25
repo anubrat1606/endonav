@@ -1,0 +1,256 @@
+/* Landing-only motion + surfaces. Scoped here so nothing leaks into /analyze, /procedure-map,
+   /live or /cases. Every animation lands on a sensible resting frame, because globals.css
+   collapses animations to their end state under prefers-reduced-motion. */
+
+.stage {
+  --stage-bg: #06110f;
+  --stage-ink: #e8f1ee;
+  --stage-muted: #9fb5af;
+  --stage-teal: #4fbdb0;
+  --stage-mint: #9be3d6;
+  --stage-amber: #f0a44b;
+  --stage-line: rgba(155, 227, 214, 0.12);
+  background:
+    radial-gradient(120% 80% at 78% 40%, rgba(79, 189, 176, 0.14), transparent 60%),
+    radial-gradient(60% 60% at 10% 100%, rgba(42, 140, 127, 0.12), transparent 70%),
+    linear-gradient(180deg, #081714 0%, var(--stage-bg) 100%);
+  color: var(--stage-ink);
+}
+
+/* Hairline top highlight on glass panels — the "instrument bezel" look. */
+.glass {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 24px 60px -24px rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+/* --- Headline word reveal ------------------------------------------------------------ */
+.word {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding-bottom: 0.08em;
+}
+.wordInner {
+  display: inline-block;
+  transform: translateY(105%);
+  animation: wordUp 900ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes wordUp {
+  to {
+    transform: translateY(0);
+  }
+}
+
+.fadeUp {
+  opacity: 0;
+  transform: translateY(14px);
+  animation: fadeUp 800ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes fadeUp {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.gradientText {
+  background: linear-gradient(100deg, var(--stage-teal) 0%, var(--stage-mint) 55%, #d8f5ef 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* --- Live dot ------------------------------------------------------------------------ */
+.liveDot {
+  position: relative;
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--stage-teal);
+}
+.liveDot::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  border: 1px solid var(--stage-teal);
+  animation: ping 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+@keyframes ping {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+/* --- Primary CTA with a light sweep on hover ------------------------------------------ */
+.ctaPrimary {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, #5fcabd, #3aa598);
+  color: #04201c;
+  box-shadow:
+    0 0 0 1px rgba(155, 227, 214, 0.35),
+    0 10px 30px -10px rgba(79, 189, 176, 0.7);
+  transition:
+    transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.ctaPrimary::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -60%;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  transform: skewX(-20deg);
+  transition: left 600ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.ctaPrimary:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    0 0 0 1px rgba(155, 227, 214, 0.55),
+    0 16px 40px -12px rgba(79, 189, 176, 0.85);
+}
+.ctaPrimary:hover::before {
+  left: 120%;
+}
+.ctaPrimary:active {
+  transform: translateY(0) scale(0.98);
+}
+
+/* --- Scroll reveal (toggled by <Reveal>) --------------------------------------------- */
+.reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 900ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 900ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.reveal[data-visible="true"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* --- Stage micro-visuals (How it works) ---------------------------------------------- */
+.drawBox {
+  stroke-dasharray: 260;
+  stroke-dashoffset: 260;
+}
+[data-visible="true"] .drawBox {
+  animation: draw 1400ms cubic-bezier(0.16, 1, 0.3, 1) 300ms forwards;
+}
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.trackDot {
+  offset-path: path("M 20 70 C 70 20, 120 110, 180 50");
+  offset-distance: 100%;
+}
+[data-visible="true"] .trackDot {
+  animation: travel 3.2s ease-in-out 400ms infinite alternate;
+}
+@keyframes travel {
+  from {
+    offset-distance: 0%;
+  }
+  to {
+    offset-distance: 100%;
+  }
+}
+
+.bar {
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+[data-visible="true"] .bar {
+  animation: grow 1200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes grow {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* --- Dedup story: 20 per-frame alerts collapse into one region ---------------------- */
+.alertCell {
+  opacity: 0.18;
+  transform: scale(0.92);
+}
+[data-visible="true"] .alertCell {
+  animation: alertOn 500ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes alertOn {
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.mergedRegion {
+  opacity: 0;
+  transform: scale(0.8);
+}
+[data-visible="true"] .mergedRegion {
+  animation: mergeIn 900ms cubic-bezier(0.16, 1, 0.3, 1) 1600ms forwards;
+}
+@keyframes mergeIn {
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* --- Workflow: a pulse travels along the connector ----------------------------------- */
+.flowTrack {
+  position: relative;
+  overflow: hidden;
+}
+.flowPulse {
+  position: absolute;
+  top: 0;
+  left: -30%;
+  width: 30%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, var(--color-primary), transparent);
+}
+[data-visible="true"] .flowPulse {
+  animation: pulseRun 3.6s ease-in-out infinite;
+}
+@keyframes pulseRun {
+  0% {
+    left: -30%;
+  }
+  100% {
+    left: 100%;
+  }
+}
+
+.scanHint {
+  animation: scanHint 2.4s ease-in-out infinite;
+}
+@keyframes scanHint {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.5;
+  }
+  50% {
+    transform: translateY(6px);
+    opacity: 1;
+  }
+}

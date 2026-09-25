@@ -115,6 +115,7 @@ export interface Case {
   followup_next_step: string | null;
   followup_due_date: string | null;
   followup_status: string;
+  pending_review_count: number;
 }
 
 export interface CaseDetail extends Case {

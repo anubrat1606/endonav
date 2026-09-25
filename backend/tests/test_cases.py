@@ -171,3 +171,38 @@ def test_report_file_404_before_generation() -> None:
     case = _create_case()
     response = client.get(f"/cases/{case['id']}/report/file")
     assert response.status_code == 404
+
+
+def _handoff(source: str, n_frames: int = 1):
+    files = [
+        ("images", (f"frame{i}.jpg", io.BytesIO(b"demo-fallback frame"), "image/jpeg"))
+        for i in range(n_frames)
+    ]
+    return client.post("/cases/from-analysis", data={"source": source}, files=files)
+
+
+def test_handoff_opens_case_with_pending_ai_findings_for_surgeon_review() -> None:
+    response = _handoff("procedure-map", n_frames=2)
+    assert response.status_code == 200
+    case = response.json()
+    assert case["case_label"].startswith("AUTO-MAP-")
+    assert case["patient_label"] == "Unassigned"
+    assert case["procedure"] == "Procedure map (video)"
+    assert len(case["findings"]) >= 2  # one analysis per frame, each attaches its detections
+    assert all(f["review_status"] == "pending" for f in case["findings"])
+    assert all(f["frame_data_url"].startswith("data:image/jpeg;base64,") for f in case["findings"])
+
+    listed = client.get("/cases").json()
+    assert [c["id"] for c in listed] == [case["id"]]
+    assert listed[0]["pending_review_count"] == len(case["findings"])
+
+
+def test_handoff_case_cannot_reach_patient_before_doctor_review() -> None:
+    case = _handoff("analyze").json()
+    assert client.post(f"/cases/{case['id']}/report").status_code == 422
+    assert client.post(f"/cases/{case['id']}/send").status_code == 422
+
+
+def test_handoff_rejects_unknown_source_and_too_many_frames() -> None:
+    assert _handoff("somewhere-else").status_code == 422
+    assert _handoff("live", n_frames=9).status_code == 422

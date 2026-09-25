@@ -7,6 +7,7 @@ say so in the PR — both tracks depend on this file staying accurate.
 """
 
 from enum import Enum
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -106,6 +107,10 @@ class ModelInfo(BaseModel):
 # API shape enforces it (POST /report refuses unless every finding is confirmed/edited/rejected).
 
 
+AnalysisSource = Literal["analyze", "procedure-map", "live"]
+"""Which analysis surface handed a run to surgeon review (POST /cases/from-analysis)."""
+
+
 class ReviewDecision(str, Enum):
     CONFIRM = "confirm"
     EDIT = "edit"
@@ -151,6 +156,9 @@ class Case(BaseModel):
     followup_next_step: str | None = None
     followup_due_date: str | None = None
     followup_status: str = "none"
+    pending_review_count: int = Field(
+        0, description="Findings still awaiting a surgeon's decision (populated on GET /cases)"
+    )
 
 
 class CaseDetail(Case):

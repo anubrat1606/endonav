@@ -92,7 +92,11 @@ def create_case(case_label: str, patient_label: str, procedure: str, procedure_d
 
 def list_cases() -> list[dict]:
     with _connect() as conn:
-        rows = conn.execute("SELECT * FROM cases ORDER BY created_at DESC").fetchall()
+        rows = conn.execute(
+            "SELECT c.*, (SELECT COUNT(*) FROM findings f WHERE f.case_id = c.id "
+            "AND f.review_status = 'pending') AS pending_review_count "
+            "FROM cases c ORDER BY c.created_at DESC"
+        ).fetchall()
     return [_row_to_dict(r) for r in rows]
 
 

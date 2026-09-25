@@ -9,6 +9,7 @@ import { Disclaimer } from "@/components/Disclaimer";
 import { SecondLookAlert } from "@/components/SecondLookAlert";
 import { OverlayImage } from "@/components/OverlayImage";
 import { Button } from "@/components/Button";
+import { ReviewHandoffBanner, useReviewHandoff } from "@/components/ReviewHandoff";
 import { analyzeProcedureVideo, ApiError } from "@/lib/api";
 import { ANATOMICAL_REGION_LABELS, type ProcedureSummary } from "@/lib/types";
 
@@ -18,6 +19,7 @@ export default function ProcedureMapPage() {
   const [status, setStatus] = useState<Status>("idle");
   const [summary, setSummary] = useState<ProcedureSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const handoff = useReviewHandoff("procedure-map");
 
   async function handleFile(file: File) {
     setStatus("processing");
@@ -27,6 +29,13 @@ export default function ProcedureMapPage() {
       const result = await analyzeProcedureVideo(file);
       setSummary(result);
       setStatus("done");
+      if (result.tracked_regions.length > 0) {
+        // One representative frame per distinct track — the same evidence shown on screen.
+        const frames = await Promise.all(
+          result.tracked_regions.slice(0, 8).map((r) => fetch(r.frame_data_url).then((res) => res.blob()))
+        );
+        handoff.send(frames);
+      }
     } catch (err) {
       setError(
         err instanceof ApiError ? err.message : "Something went wrong analyzing this clip."
@@ -36,6 +45,7 @@ export default function ProcedureMapPage() {
   }
 
   function reset() {
+    handoff.reset();
     setStatus("idle");
     setSummary(null);
     setError(null);
@@ -100,6 +110,8 @@ export default function ProcedureMapPage() {
               <h2 className="text-lg font-semibold text-[var(--color-foreground)]">Result</h2>
               {summary.is_demo_data && <DemoDataBadge />}
             </div>
+
+            <ReviewHandoffBanner state={handoff.state} onRetry={handoff.retry} />
 
             <ProcedureMapTable entries={summary.procedure_map} />
             <SecondLookAlert count={summary.second_look_count} />

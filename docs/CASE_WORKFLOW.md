@@ -68,6 +68,20 @@ Follow-up tracked → PATCH /cases/{id}/followup (next step, due date, status)
   backend can create cases and review findings. Fine for a local demo, not for anything handling
   real PHI.
 
+## Automatic hand-off from the analysis screens
+
+Every run on `/analyze`, `/procedure-map` and `/live` that finds at least one candidate region is
+opened as a case automatically (`POST /cases/from-analysis`), labelled `AUTO-ANL-…`,
+`AUTO-MAP-…` or `AUTO-LIVE-…`, patient `Unassigned`, with every finding **pending** surgeon review.
+
+- The client sends **frames, not findings** — the server re-runs the real model on them, so a case
+  can only ever contain genuine model output.
+- `/procedure-map` sends one representative frame per tracked region; `/live` keeps up to 4 of the
+  strongest frames (spaced ≥2 s apart) and opens **one** case when the clip ends (or on demand),
+  rather than one case per 400 ms sample.
+- Same gates as any other case: no report and no (simulated) send until a doctor confirms or edits
+  a finding. The dashboard shows how many findings are still awaiting a surgeon.
+
 ## Storage
 
 Plain sqlite3 (`backend/app/db.py`, stdlib only) — `backend/data/endonav.db`, gitignored. No ORM,

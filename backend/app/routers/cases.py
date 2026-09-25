@@ -9,15 +9,18 @@ findings a doctor has confirmed or edited. A raw AI finding is never patient-fac
 has no path that skips the review step - see generate_report() below.
 """
 
+import base64
+from datetime import datetime
 from pathlib import Path
 
-from fastapi import APIRouter, HTTPException, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
 
 from app import db
 from app.limits import MAX_IMAGE_BYTES
 from app.routers.predict import _demo_response, _run_real_inference
 from app.schemas import (
+    AnalysisSource,
     Case,
     CaseCreate,
     CaseDetail,
@@ -31,6 +34,13 @@ from app.services.report import ReportGenerationError, generate_patient_report_p
 router = APIRouter(prefix="/cases", tags=["cases"])
 
 REPORTS_DIR = Path(__file__).resolve().parents[2] / "data" / "reports"
+
+SOURCE_CODES = {"analyze": "ANL", "procedure-map": "MAP", "live": "LIVE"}
+SOURCE_PROCEDURES = {
+    "analyze": "Single-frame analysis",
+    "procedure-map": "Procedure map (video)",
+    "live": "Live analysis session",
+}
 
 
 def _finding_row_to_model(row: dict) -> Finding:
@@ -79,13 +89,10 @@ async def get_case(case_id: str) -> CaseDetail:
     return CaseDetail(**case, findings=findings)
 
 
-@router.post("/{case_id}/analyze", response_model=CaseDetail)
-async def analyze_case(case_id: str, image: UploadFile) -> CaseDetail:
-    """Runs the same detector as /predict, then attaches each detected region to this case as a
-    new pending finding. Reuses predict.py's real/demo logic exactly (same fallback behavior,
-    same honesty rules) rather than duplicating it."""
-    _case_or_404(case_id)
-
+async def _attach_findings(case_id: str, image: UploadFile) -> int:
+    """Runs the same detector as /predict on one image and attaches each detected region to the
+    case as a pending finding. Reuses predict.py's real/demo logic exactly (same fallback
+    behavior, same honesty rules) rather than duplicating it. Returns the number attached."""
     content = await image.read()
     if len(content) > MAX_IMAGE_BYTES:
         raise HTTPException(
@@ -97,6 +104,11 @@ async def analyze_case(case_id: str, image: UploadFile) -> CaseDetail:
     result = await _run_real_inference(image.filename or "upload.jpg", content)
     prediction = result if result is not None else _demo_response()
 
+    # Store the actual frame alongside each finding so the case view can render the real
+    # bounding box over the real image instead of asking the doctor to take the AI's word for it.
+    mime = image.content_type or "image/jpeg"
+    frame_data_url = f"data:{mime};base64,{base64.b64encode(content).decode('ascii')}"
+
     for region in prediction.regions:
         db.create_finding(
             case_id=case_id,
@@ -104,13 +116,53 @@ async def analyze_case(case_id: str, image: UploadFile) -> CaseDetail:
             ai_bbox=region.bbox.model_dump(),
             ai_anatomical_region=region.anatomical_region.value,
             ai_second_look_flag=region.second_look_flag,
-            frame_data_url=None,  # single-image case flow doesn't need the frame re-embedded
+            frame_data_url=frame_data_url,
             ai_is_demo_data=prediction.is_demo_data,
         )
+    return len(prediction.regions)
 
+
+def _case_detail(case_id: str) -> CaseDetail:
     case = _case_or_404(case_id)
     findings = [_finding_row_to_model(f) for f in db.list_findings(case_id)]
     return CaseDetail(**case, findings=findings)
+
+
+@router.post("/{case_id}/analyze", response_model=CaseDetail)
+async def analyze_case(case_id: str, image: UploadFile) -> CaseDetail:
+    _case_or_404(case_id)
+    await _attach_findings(case_id, image)
+    return _case_detail(case_id)
+
+
+MAX_HANDOFF_FRAMES = 8
+
+
+@router.post("/from-analysis", response_model=CaseDetail)
+async def create_case_from_analysis(
+    source: AnalysisSource = Form(...),
+    images: list[UploadFile] = File(...),
+) -> CaseDetail:
+    """Hand an /analyze, /procedure-map or /live run straight to surgeon review: opens a case and
+    attaches the AI's findings as *pending*. The server re-runs the real model on the frames
+    rather than accepting client-supplied findings, so a case can only ever contain genuine
+    model output. Nothing here is patient-facing until a doctor confirms or edits a finding."""
+    if not images:
+        raise HTTPException(422, "At least one frame is required")
+    if len(images) > MAX_HANDOFF_FRAMES:
+        raise HTTPException(422, f"At most {MAX_HANDOFF_FRAMES} frames per handoff")
+
+    now = datetime.now()
+    label = f"AUTO-{SOURCE_CODES[source]}-{now:%m%d-%H%M%S}"
+    row = db.create_case(
+        case_label=label,
+        patient_label="Unassigned",
+        procedure=SOURCE_PROCEDURES[source],
+        procedure_date=now.date().isoformat(),
+    )
+    for image in images:
+        await _attach_findings(row["id"], image)
+    return _case_detail(row["id"])
 
 
 @router.post("/{case_id}/findings/{finding_id}/review", response_model=Finding)

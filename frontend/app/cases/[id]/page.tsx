@@ -2,7 +2,17 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { CheckCircle2, Eye, FileText, Loader2, Send, XCircle } from "lucide-react";
+import {
+  Activity,
+  CheckCircle2,
+  ClipboardList,
+  Eye,
+  FileText,
+  Loader2,
+  Send,
+  ShieldCheck,
+  XCircle,
+} from "lucide-react";
 import { Button } from "@/components/Button";
 import { UploadDropzone } from "@/components/UploadDropzone";
 import { OverlayImage } from "@/components/OverlayImage";
@@ -12,13 +22,26 @@ import {
   analyzeCase,
   generateReport,
   getCase,
+  getModelInfo,
   reportFileUrl,
   reviewFinding,
   sendReport,
   updateFollowup,
   ApiError,
 } from "@/lib/api";
-import { ANATOMICAL_REGION_LABELS, type CaseDetail, type Finding } from "@/lib/types";
+import {
+  ANATOMICAL_REGION_LABELS,
+  type CaseDetail,
+  type Finding,
+  type ModelInfo,
+} from "@/lib/types";
+
+function formatTimestamp(iso: string): string {
+  return new Date(iso).toLocaleString(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+}
 
 const FIELD_CLASS =
   "mt-1 w-full rounded-md border border-[var(--color-border-strong)] bg-[var(--color-card)] px-3 py-2 text-sm text-[var(--color-foreground)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-ring)]";
@@ -113,6 +136,24 @@ function FindingCard({
         </p>
       )}
 
+      {finding.frame_data_url && (
+        <div className="mt-3">
+          <OverlayImage
+            src={finding.frame_data_url}
+            alt={`Uploaded frame for this finding, with the AI's candidate region outlined at ${Math.round(finding.ai_confidence * 100)}% confidence`}
+            regions={[
+              {
+                id: finding.id,
+                bbox: finding.ai_bbox,
+                confidence: finding.ai_confidence,
+                anatomical_region: finding.ai_anatomical_region,
+                second_look_flag: finding.ai_second_look_flag,
+              },
+            ]}
+          />
+        </div>
+      )}
+
       {finding.review_status !== "pending" && (
         <div className="mt-3 space-y-1 rounded-lg bg-[var(--color-muted)] px-4 py-3 text-sm">
           {finding.final_label && (
@@ -133,8 +174,47 @@ function FindingCard({
               {finding.doctor_note}
             </p>
           )}
+          {finding.reviewed_at && (
+            <p className="text-xs text-[var(--color-foreground-muted)]">
+              Reviewed {formatTimestamp(finding.reviewed_at)}
+            </p>
+          )}
         </div>
       )}
+
+      <details className="mt-3 text-xs text-[var(--color-foreground-muted)]">
+        <summary className="cursor-pointer select-none font-medium">Detection detail</summary>
+        <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-3">
+          <div>
+            <dt className="text-[10px] uppercase tracking-wide">Bounding box (x_min, y_min)</dt>
+            <dd className="tabular-nums">
+              {finding.ai_bbox.x_min.toFixed(3)}, {finding.ai_bbox.y_min.toFixed(3)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-[10px] uppercase tracking-wide">Bounding box (x_max, y_max)</dt>
+            <dd className="tabular-nums">
+              {finding.ai_bbox.x_max.toFixed(3)}, {finding.ai_bbox.y_max.toFixed(3)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-[10px] uppercase tracking-wide">Second-look threshold</dt>
+            <dd>{finding.ai_second_look_flag ? "Exceeded" : "Not exceeded"}</dd>
+          </div>
+          <div>
+            <dt className="text-[10px] uppercase tracking-wide">Anatomical classification</dt>
+            <dd>{ANATOMICAL_REGION_LABELS[finding.ai_anatomical_region]}</dd>
+          </div>
+          <div>
+            <dt className="text-[10px] uppercase tracking-wide">Finding ID</dt>
+            <dd className="truncate font-mono">{finding.id}</dd>
+          </div>
+          <div>
+            <dt className="text-[10px] uppercase tracking-wide">Detected</dt>
+            <dd>{formatTimestamp(finding.created_at)}</dd>
+          </div>
+        </dl>
+      </details>
 
       {finding.review_status === "pending" && !draft && (
         <div className="mt-3 flex flex-wrap gap-2">
@@ -218,6 +298,7 @@ export default function CaseDetailPage() {
 
   const [caseDetail, setCaseDetail] = useState<CaseDetail | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [modelInfo, setModelInfo] = useState<ModelInfo | null>(null);
 
   const [analyzing, setAnalyzing] = useState(false);
   const [analyzeError, setAnalyzeError] = useState<string | null>(null);
@@ -252,6 +333,12 @@ export default function CaseDetailPage() {
   useEffect(() => {
     refresh();
   }, [refresh]);
+
+  useEffect(() => {
+    getModelInfo()
+      .then(setModelInfo)
+      .catch(() => {}); // provenance panel just omits itself if unreachable
+  }, []);
 
   async function handleAnalyze(file: File) {
     setAnalyzing(true);
@@ -352,6 +439,10 @@ export default function CaseDetailPage() {
   const canGenerateReport = verifiedFindings.length > 0;
   const previewFindings = caseDetail.findings.filter((f) => previewFindingIds.has(f.id));
 
+  const rejectedCount = caseDetail.findings.filter((f) => f.review_status === "reject").length;
+  const pendingCount = caseDetail.findings.filter((f) => f.review_status === "pending").length;
+  const secondLookCount = caseDetail.findings.filter((f) => f.ai_second_look_flag).length;
+
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
       <h1 className="text-2xl font-semibold text-[var(--color-foreground)] sm:text-3xl">
@@ -360,6 +451,84 @@ export default function CaseDetailPage() {
       <p className="mt-2 text-[var(--color-foreground-muted)]">
         {caseDetail.procedure} · {caseDetail.procedure_date} · Patient {caseDetail.patient_label}
       </p>
+      <p className="mt-1 font-mono text-xs text-[var(--color-foreground-muted)]">
+        Case ID {caseDetail.id} · Opened {formatTimestamp(caseDetail.created_at)}
+      </p>
+
+      {/* --- Case overview --- */}
+      <section className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] px-4 py-3">
+          <p className="text-xl font-semibold text-[var(--color-foreground)]">
+            {caseDetail.findings.length}
+          </p>
+          <p className="text-xs text-[var(--color-foreground-muted)]">Findings recorded</p>
+        </div>
+        <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] px-4 py-3">
+          <p className="text-xl font-semibold text-[var(--color-foreground)]">{verifiedFindings.length}</p>
+          <p className="text-xs text-[var(--color-foreground-muted)]">Confirmed / edited</p>
+        </div>
+        <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] px-4 py-3">
+          <p className="text-xl font-semibold text-[var(--color-foreground)]">{rejectedCount}</p>
+          <p className="text-xs text-[var(--color-foreground-muted)]">Rejected by doctor</p>
+        </div>
+        <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] px-4 py-3">
+          <p className="text-xl font-semibold text-[var(--color-foreground)]">{pendingCount}</p>
+          <p className="text-xs text-[var(--color-foreground-muted)]">Awaiting review</p>
+        </div>
+      </section>
+
+      {/* --- Detection system provenance --- */}
+      {modelInfo && (
+        <section className="mt-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-muted)] px-5 py-4">
+          <div className="flex flex-wrap items-center gap-2 text-sm font-medium text-[var(--color-foreground)]">
+            <Activity className="h-4 w-4 text-[var(--color-primary)]" aria-hidden="true" />
+            Detection system provenance
+          </div>
+          <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-xs text-[var(--color-foreground-muted)] sm:grid-cols-4">
+            <div>
+              <dt className="uppercase tracking-wide">Checkpoint</dt>
+              <dd className="font-mono text-[var(--color-foreground)]">
+                {modelInfo.checkpoint_name ?? "none loaded"}
+              </dd>
+            </div>
+            <div>
+              <dt className="uppercase tracking-wide">Training corpus</dt>
+              <dd className="text-[var(--color-foreground)]">{modelInfo.dataset}</dd>
+            </div>
+            {modelInfo.metrics && (
+              <>
+                <div>
+                  <dt className="uppercase tracking-wide">Precision / recall (held-out)</dt>
+                  <dd className="tabular-nums text-[var(--color-foreground)]">
+                    {(modelInfo.metrics.precision * 100).toFixed(1)}% /{" "}
+                    {(modelInfo.metrics.recall * 100).toFixed(1)}%
+                  </dd>
+                </div>
+                <div>
+                  <dt className="uppercase tracking-wide">mAP@0.5 / mAP@0.5:0.95</dt>
+                  <dd className="tabular-nums text-[var(--color-foreground)]">
+                    {modelInfo.metrics.map_50.toFixed(3)} / {modelInfo.metrics.map_50_95.toFixed(3)}
+                  </dd>
+                </div>
+              </>
+            )}
+          </dl>
+          <p className="mt-3 flex items-start gap-1.5 text-xs text-[var(--color-foreground-muted)]">
+            <ShieldCheck className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" />
+            Recorded here for audit purposes — the metrics above describe the detector&apos;s
+            documented held-out performance, not this case&apos;s outcome. Every AI finding still
+            requires independent clinician review regardless of confidence.
+          </p>
+        </section>
+      )}
+
+      {secondLookCount > 0 && (
+        <p className="mt-4 flex items-center gap-2 text-sm font-medium text-[var(--color-primary)]">
+          <ClipboardList className="h-4 w-4" aria-hidden="true" />
+          {secondLookCount} of {caseDetail.findings.length} finding
+          {caseDetail.findings.length === 1 ? "" : "s"} on this case flagged for second-look review
+        </p>
+      )}
 
       {/* --- Analyze --- */}
       <section className="mt-10">

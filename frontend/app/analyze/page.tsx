@@ -8,6 +8,7 @@ import { Disclaimer } from "@/components/Disclaimer";
 import { DemoDataBadge } from "@/components/DemoDataBadge";
 import { SecondLookAlert } from "@/components/SecondLookAlert";
 import { Button } from "@/components/Button";
+import { ReviewHandoffBanner, useReviewHandoff } from "@/components/ReviewHandoff";
 import { predictImage, ApiError } from "@/lib/api";
 import { ANATOMICAL_REGION_LABELS, type PredictionResult } from "@/lib/types";
 
@@ -18,6 +19,7 @@ export default function AnalyzePage() {
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [result, setResult] = useState<PredictionResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const handoff = useReviewHandoff("analyze");
 
   async function handleFile(file: File) {
     setStatus("processing");
@@ -28,6 +30,7 @@ export default function AnalyzePage() {
       const prediction = await predictImage(file);
       setResult(prediction);
       setStatus("done");
+      if (prediction.regions.length > 0) handoff.send([file]);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Something went wrong analyzing this image.");
       setStatus("error");
@@ -35,6 +38,7 @@ export default function AnalyzePage() {
   }
 
   function reset() {
+    handoff.reset();
     setStatus("idle");
     setResult(null);
     setError(null);
@@ -93,6 +97,8 @@ export default function AnalyzePage() {
               <h2 className="text-lg font-semibold text-[var(--color-foreground)]">Result</h2>
               {result.is_demo_data && <DemoDataBadge />}
             </div>
+
+            <ReviewHandoffBanner state={handoff.state} onRetry={handoff.retry} />
 
             <OverlayImage
               src={imageUrl}
